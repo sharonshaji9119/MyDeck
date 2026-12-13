@@ -4,4 +4,8 @@ from django.urls import include, path
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("core.urls")),
+    # Login API used by the React app (browser) and later the Android app.
+    path("_allauth/", include("allauth.headless.urls")),
+    # Google / GitHub send people back here after they approve the login.
+    path("accounts/", include("allauth.urls")),
 ]

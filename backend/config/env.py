@@ -28,6 +28,31 @@ def env_list(env: Mapping[str, str], key: str, default: list[str]) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+SOCIAL_PROVIDERS = {
+    "google": ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"),
+    "github": ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"),
+}
+
+
+def social_providers(env: Mapping[str, str]) -> dict:
+    """SOCIALACCOUNT_PROVIDERS for Google and GitHub.
+
+    A provider only gets an app (and so only shows a login button) when both
+    its client id and secret are set.
+    """
+    providers: dict = {
+        "google": {"SCOPE": ["profile", "email"], "AUTH_PARAMS": {"access_type": "online"}},
+        "github": {"SCOPE": ["user:email"]},
+    }
+    for name, (id_key, secret_key) in SOCIAL_PROVIDERS.items():
+        client_id = (env.get(id_key) or "").strip()
+        secret = (env.get(secret_key) or "").strip()
+        providers[name]["APPS"] = (
+            [{"client_id": client_id, "secret": secret, "key": ""}] if client_id and secret else []
+        )
+    return providers
+
+
 def database_config(env: Mapping[str, str], debug: bool) -> dict:
     """Return the DATABASES["default"] dict.
 
