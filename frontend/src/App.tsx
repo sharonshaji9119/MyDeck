@@ -18,6 +18,7 @@ import { TasksPage } from './pages/TasksPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SearchPage } from './pages/SearchPage'
 import { SharePage } from './pages/SharePage'
+import { ChooseNewPasswordPage, ForgotPasswordPage } from './pages/PasswordResetPage'
 import { SignupPage } from './pages/SignupPage'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { clearOfflineData } from './pwa'
@@ -38,6 +39,8 @@ export default function App() {
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />
+                <Route path="/account/password/reset" element={<ForgotPasswordPage />} />
+                <Route path="/account/password/reset/key/:key" element={<ChooseNewPasswordPage />} />
                 <Route element={<RequireAuth />}>
                   <Route element={<AppShell />}>
                     <Route path="/overview" element={<OverviewPage />} />

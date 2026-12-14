@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { firstErrorMessage, getConfig, login, redirectToProvider, signup } from '../api/allauth'
 import type { AuthConfig } from '../api/allauth'
 import { safeNext, useAuth } from '../auth/AuthProvider'
 import { BrandIcon } from './Icon'
+import { PasswordInput } from './PasswordInput'
 import './AuthCard.css'
 
 type Mode = 'login' | 'signup'
@@ -26,6 +27,7 @@ export function AuthCard({ mode }: { mode: Mode }) {
   const [error, setError] = useState<string | null>(params.get('error') ? 'That login did not work. Please try again.' : null)
   const [busy, setBusy] = useState(false)
   const copy = COPY[mode]
+  const pwId = useId()
 
   useEffect(() => {
     getConfig()
@@ -106,18 +108,24 @@ export function AuthCard({ mode }: { mode: Mode }) {
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </label>
-              <label className="field">
-                Password
-                <input
-                  className="input"
-                  type="password"
+              <div className="field">
+                <span className="field__row">
+                  <label htmlFor={pwId}>Password</label>
+                  {mode === 'login' && (
+                    <Link to="/account/password/reset" className="accent auth__forgot">
+                      Forgot password?
+                    </Link>
+                  )}
+                </span>
+                <PasswordInput
+                  id={pwId}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   required
                   minLength={mode === 'signup' ? 8 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-              </label>
+              </div>
               {mode === 'signup' && <span className="muted auth__hint">At least 8 characters. Not a common password.</span>}
               {error && (
                 <p className="error" role="alert">
@@ -139,6 +147,8 @@ export function AuthCard({ mode }: { mode: Mode }) {
           ) : (
             <>
               Already have an account? <Link className="accent" to={`/login${params.toString() ? `?${params}` : ''}`}>Log in</Link>
+              <br />
+              Forgot your password? <Link className="accent" to="/account/password/reset">Reset it</Link>
             </>
           )}
         </p>

@@ -5,6 +5,7 @@ import { anonymousSession, authenticatedSession, config, me, mockFetch } from '.
 import { Route, renderWithProviders } from '../test/renderApp'
 import { LoginPage } from './LoginPage'
 import { SignupPage } from './SignupPage'
+import { ChooseNewPasswordPage, ForgotPasswordPage } from './PasswordResetPage'
 
 const routes = (
   <>
@@ -17,7 +18,7 @@ const routes = (
 
 async function fillAndSubmit(button: RegExp) {
   await userEvent.type(screen.getByLabelText(/email/i), 'a@x.com')
-  await userEvent.type(screen.getByLabelText(/password/i), 'long-pass-123!xyz')
+  await userEvent.type(screen.getByLabelText(/^password/i), 'long-pass-123!xyz')
   await userEvent.click(screen.getByRole('button', { name: button }))
 }
 
@@ -106,5 +107,83 @@ describe('SignupPage', () => {
     renderWithProviders(routes, '/signup')
     await fillAndSubmit(/create account/i)
     expect(await screen.findByText('overview')).toBeInTheDocument()
+  })
+})
+
+describe('password helpers', () => {
+  const all = (
+    <>
+      {routes}
+      <Route path="/account/password/reset" element={<ForgotPasswordPage />} />
+      <Route path="/account/password/reset/key/:key" element={<ChooseNewPasswordPage />} />
+    </>
+  )
+
+  it('the eye shows and hides the password', async () => {
+    mockFetch({ 'GET /_allauth/browser/v1/auth/session': anonymousSession, 'GET /_allauth/browser/v1/config': config() })
+    renderWithProviders(routes, '/signup')
+    const box = await screen.findByLabelText(/^password/i)
+    expect(box).toHaveAttribute('type', 'password')
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(box).toHaveAttribute('type', 'text')
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(box).toHaveAttribute('type', 'password')
+  })
+
+  it('forgot password sends a reset link', async () => {
+    document.cookie = 'csrftoken=t'
+    const { calls } = mockFetch({
+      'GET /_allauth/browser/v1/auth/session': anonymousSession,
+      'GET /_allauth/browser/v1/config': config(),
+      'POST /_allauth/browser/v1/auth/password/request': { body: { status: 200 } },
+    })
+    renderWithProviders(all, '/login')
+    await userEvent.click(await screen.findByRole('link', { name: /forgot password/i }))
+    await userEvent.type(screen.getByLabelText(/email/i), 'a@x.com')
+    await userEvent.click(screen.getByRole('button', { name: /send reset link/i }))
+    expect(await screen.findByRole('status')).toHaveTextContent('a@x.com')
+    const req = calls.find((c) => c.url.endsWith('/password/request'))!
+    expect(JSON.parse(req.init!.body as string)).toEqual({ email: 'a@x.com' })
+  })
+
+  it('choosing a new password logs you in', async () => {
+    document.cookie = 'csrftoken=t'
+    let loggedIn = false
+    const { calls } = mockFetch({
+      'GET /_allauth/browser/v1/auth/session': () => (loggedIn ? authenticatedSession : anonymousSession),
+      'GET /_allauth/browser/v1/config': config(),
+      'GET /api/me/': { body: me },
+      'GET /_allauth/browser/v1/auth/password/reset': { body: { status: 200 } },
+      'POST /_allauth/browser/v1/auth/password/reset': () => {
+        loggedIn = true
+        return authenticatedSession
+      },
+    })
+    renderWithProviders(
+      <>
+        {all}
+      </>,
+      '/account/password/reset/key/abc-123',
+    )
+    await userEvent.type(await screen.findByLabelText(/^new password/i), 'brand-new-pass-9')
+    await userEvent.type(screen.getByLabelText(/^type it again/i), 'brand-new-pass-8')
+    await userEvent.click(screen.getByRole('button', { name: /save new password/i }))
+    expect(await screen.findByText(/don't match/i)).toBeInTheDocument()
+    await userEvent.clear(screen.getByLabelText(/^type it again/i))
+    await userEvent.type(screen.getByLabelText(/^type it again/i), 'brand-new-pass-9')
+    await userEvent.click(screen.getByRole('button', { name: /save new password/i }))
+    expect(await screen.findByText('overview')).toBeInTheDocument()
+    const save = calls.find((c) => c.method === 'POST' && c.url.endsWith('/password/reset'))!
+    expect(JSON.parse(save.init!.body as string)).toEqual({ key: 'abc-123', password: 'brand-new-pass-9' })
+  })
+
+  it('an old link says so', async () => {
+    mockFetch({
+      'GET /_allauth/browser/v1/auth/session': anonymousSession,
+      'GET /_allauth/browser/v1/config': config(),
+      'GET /_allauth/browser/v1/auth/password/reset': { status: 400, body: { status: 400 } },
+    })
+    renderWithProviders(all, '/account/password/reset/key/old')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/expired or was already used/i)
   })
 })

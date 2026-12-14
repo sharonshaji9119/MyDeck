@@ -119,3 +119,50 @@
 .auth__switch a {
   font-weight: 600;
 }
+
+.field__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.auth__forgot {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.pw {
+  position: relative;
+  display: block;
+}
+
+.pw__input {
+  width: 100%;
+  padding-right: 48px;
+}
+
+.pw__eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--c-muted);
+  cursor: pointer;
+}
+
+.pw__eye:hover,
+.pw__eye[aria-pressed='true'] {
+  color: var(--c-accent-text);
+}
+
+.pw__eye:focus-visible {
+  outline: 2px solid var(--c-accent);
+}

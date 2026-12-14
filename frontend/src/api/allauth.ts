@@ -41,6 +41,31 @@ export function signup(email: string, password: string) {
   return apiFetch(`${BASE}/auth/signup`, { method: 'POST', json: { email, password } })
 }
 
+/** Email a link for choosing a new password. */
+export function requestPasswordReset(email: string) {
+  return apiFetch(`${BASE}/auth/password/request`, { method: 'POST', json: { email } })
+}
+
+/** Is this reset link still good? */
+export async function checkResetKey(key: string): Promise<boolean> {
+  try {
+    await apiFetch(`${BASE}/auth/password/reset`, { headers: { 'X-Password-Reset-Key': key } })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Save the new password. MyDeck logs you in right after. */
+export async function resetPassword(key: string, password: string): Promise<void> {
+  try {
+    await apiFetch(`${BASE}/auth/password/reset`, { method: 'POST', json: { key, password } })
+  } catch (err) {
+    // 401 means "saved, but log in now" — still a success.
+    if (!(err instanceof ApiError && err.status === 401)) throw err
+  }
+}
+
 export async function logout(): Promise<void> {
   try {
     await apiFetch(`${BASE}/auth/session`, { method: 'DELETE' })
