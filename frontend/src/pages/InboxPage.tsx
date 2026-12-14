@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { errorMessage } from '../api/client'
 import { KIND_LABELS, useDeleteInboxItem, useInbox, useUpdateInboxItem } from '../api/inbox'
 import type { InboxItem, InboxKind, InboxStatus } from '../api/inbox'
+import { useSaveTask } from '../api/work'
 import { useCapture } from '../capture/CaptureProvider'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { Icon } from '../components/Icon'
@@ -31,8 +32,18 @@ const EMPTY: Record<StatusFilter, string> = {
 function InboxCard({ item, index }: { item: InboxItem; index: number }) {
   const update = useUpdateInboxItem()
   const remove = useDeleteInboxItem()
+  const makeTask = useSaveTask()
   const [error, setError] = useState<string | null>(null)
-  const busy = update.isPending || remove.isPending
+  const busy = update.isPending || remove.isPending || makeTask.isPending
+
+  async function toTask() {
+    try {
+      await makeTask.mutateAsync({ title: (item.title || item.text || item.url).slice(0, 200), notes: item.url })
+      setStatus('sorted')
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
 
   const setStatus = (status: InboxStatus) =>
     update.mutate({ id: item.id, patch: { status } }, { onError: (e) => setError(errorMessage(e)) })
@@ -56,6 +67,11 @@ function InboxCard({ item, index }: { item: InboxItem; index: number }) {
         </a>
       )}
       <div className="inbox-item__actions">
+        {item.kind === 'task' && item.status === 'new' && (
+          <button type="button" className="btn" disabled={busy} onClick={() => void toTask()}>
+            <Icon name="tasks" size={16} /> Make it a task
+          </button>
+        )}
         {item.status === 'new' ? (
           <button type="button" className="btn" disabled={busy} onClick={() => setStatus('sorted')}>
             <Icon name="check" size={16} stroke={2.2} /> Mark sorted

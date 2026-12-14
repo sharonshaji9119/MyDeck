@@ -4,7 +4,7 @@ import { RequireAuth } from '../auth/RequireAuth'
 import { AppShell } from '../layout/AppShell'
 import { authenticatedSession, me, mockFetch } from '../test/fetchMock'
 import { Route, renderWithProviders } from '../test/renderApp'
-import { app, home, inboxItem } from '../test/step2Data'
+import { app, home, inboxItem, task } from '../test/step2Data'
 import { HomePage } from './HomePage'
 import { OverviewPage } from './OverviewPage'
 
@@ -31,6 +31,9 @@ describe('HomePage', () => {
     setup(
       home({
         inbox_new: 4,
+        tasks_due_today: 2,
+        today_tasks: [task({ title: 'Call the bank', due_date: '2026-12-14' })],
+        projects: [{ id: 4, name: 'MyDeck', description: '', status: 'active', progress: 30, tech: 'React', updated_at: new Date().toISOString(), open_tasks: 1 }],
         captured_this_week: 6,
         apps_saved: 12,
         app_opens_this_week: 30,
@@ -41,6 +44,9 @@ describe('HomePage', () => {
     const toSort = await screen.findByRole('link', { name: /to sort/i })
     await within(toSort).findByText('4', {}, { timeout: 3000 })
     expect(toSort).toHaveAttribute('href', '/inbox')
+    expect(screen.getByRole('link', { name: /due today/i })).toHaveAttribute('href', '/tasks')
+    expect(screen.getByText('Call the bank')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^mydeck/i })).toHaveAttribute('href', '/projects/4')
     expect(await screen.findByText('idea for portfolio')).toBeInTheDocument()
     const pinned = screen.getByRole('list', { name: /pinned apps/i })
     expect(within(pinned).getByRole('link', { name: /gmail/i })).toHaveAttribute('href', 'https://mail.google.com')
@@ -51,7 +57,8 @@ describe('HomePage', () => {
     setup()
     expect(await screen.findByText(/no pinned apps yet/i)).toBeInTheDocument()
     expect(screen.getByText(/nothing to sort/i)).toBeInTheDocument()
-    expect(screen.getByText(/arrives in step 3/i)).toBeInTheDocument()
+    expect(screen.getByText(/nothing due today/i)).toBeInTheDocument()
+    expect(screen.getByText(/no projects yet/i)).toBeInTheDocument()
   })
 })
 
@@ -62,6 +69,6 @@ describe('OverviewPage with live numbers', () => {
     const inbox = within(areas).getByRole('link', { name: /^inbox/i })
     await within(inbox).findByText('5', {}, { timeout: 3000 })
     expect(within(inbox).queryByText(/arrives in step/i)).not.toBeInTheDocument()
-    expect(within(within(areas).getByRole('link', { name: /^projects/i })).getByText(/arrives in step 3/i)).toBeInTheDocument()
+    expect(within(within(areas).getByRole('link', { name: /^learning/i })).getByText(/arrives in step 4/i)).toBeInTheDocument()
   })
 })

@@ -32,6 +32,18 @@ export const ICONS = {
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   download: 'M12 4v12M7 11l5 5 5-5M4 20h16',
+  clock: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM12 7v5l3 2',
+  repeat: 'M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5',
+  flag: 'M5 21V4h11l-2 4 2 4H5',
+  circle: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18z',
+  half: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM12 3v18',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',
+  done: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM8 12l3 3 5-6',
+  chevronLeft: 'M15 6l-6 6 6 6',
+  chevronRight: 'M9 6l6 6-6 6',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  play: 'M7 4l13 8-13 8z',
+  stop: 'M6 6h12v12H6z',
 } as const
 
 export type IconName = keyof typeof ICONS

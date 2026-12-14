@@ -80,4 +80,16 @@ describe('InboxPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Links' }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/inbox/?status=new&kind=link')).toBe(true))
   })
+
+  it('turns a captured task into a real task', async () => {
+    const { calls } = setup({
+      'GET /api/inbox/': { body: [inboxItem({ id: 8, kind: 'task', text: 'Renew passport' })] },
+      'POST /api/tasks/': { status: 201, body: { id: 1 } },
+      'PATCH /api/inbox/8/': { body: inboxItem({ id: 8, kind: 'task', status: 'sorted' }) },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /make it a task/i }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.url === '/api/inbox/8/')).toBe(true))
+    const post = calls.find((c) => c.method === 'POST' && c.url === '/api/tasks/')!
+    expect(JSON.parse(post.init!.body as string)).toEqual({ title: 'Renew passport', notes: '' })
+  })
 })

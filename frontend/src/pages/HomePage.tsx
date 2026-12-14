@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { errorMessage } from '../api/client'
@@ -6,11 +7,16 @@ import type { HomeDay } from '../api/home'
 import { KIND_LABELS } from '../api/inbox'
 import { useCapture } from '../capture/CaptureProvider'
 import { AppCard } from '../components/AppCard'
+import { DoneBox, DueLine } from '../components/TaskBits'
+import { TaskForm } from '../components/TaskForm'
 import { Icon } from '../components/Icon'
 import { useCountUp } from '../hooks/useCountUp'
-import { greeting, hostOf, timeAgo } from '../lib/format'
+import { greeting, hostOf, initials, timeAgo } from '../lib/format'
+import { ProgressBar, StatusChip } from './ProjectsPage'
+import type { Task } from '../api/work'
 import './pages.css'
 import './step2.css'
+import './work.css'
 
 type Stat = { label: string; value: number; sub: string; to: string }
 
@@ -38,15 +44,15 @@ const DAY = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-
 
 function WeekChart({ week }: { week: HomeDay[] }) {
   const today = new Date().toLocaleDateString('en-CA')
-  const totals = week.map((d) => d.captured + d.opens)
+  const totals = week.map((d) => d.done)
   const max = Math.max(1, ...totals)
   const label = week.map((d, i) => `${DAY(d.date)} ${totals[i]}`).join(', ')
   return (
-    <div className="week" role="img" aria-label={`Things captured and apps opened per day: ${label}`}>
+    <div className="week" role="img" aria-label={`Tasks done per day: ${label}`}>
       {week.map((d, i) => {
         const isToday = d.date === today
         return (
-          <div key={d.date} className={`week__day${isToday ? ' is-today' : ''}`} title={`${d.captured} captured, ${d.opens} opened`}>
+          <div key={d.date} className={`week__day${isToday ? ' is-today' : ''}`} title={`${d.done} done, ${d.captured} captured, ${d.opens} apps opened`}>
             <span className="week__value">{totals[i]}</span>
             <span className="week__bar" style={{ height: `${Math.max(4, (totals[i] / max) * 100)}%` }} />
             <span className="week__name">{DAY(d.date)}</span>
@@ -60,13 +66,14 @@ function WeekChart({ week }: { week: HomeDay[] }) {
 export function HomePage() {
   const capture = useCapture()
   const home = useHome()
+  const [editing, setEditing] = useState<{ task?: Task } | null>(null)
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
   const data = home.data
   const stats: Stat[] = [
+    { label: 'Due today', value: data?.tasks_due_today ?? 0, sub: 'tasks, including late ones', to: '/tasks' },
+    { label: 'Active projects', value: data?.active_projects ?? 0, sub: 'in progress right now', to: '/projects' },
+    { label: 'Done this week', value: data?.tasks_done_this_week ?? 0, sub: 'tasks finished since Monday', to: '/tasks' },
     { label: 'To sort', value: data?.inbox_new ?? 0, sub: 'waiting in your Inbox', to: '/inbox' },
-    { label: 'Captured this week', value: data?.captured_this_week ?? 0, sub: 'notes, links, ideas and tasks', to: '/inbox' },
-    { label: 'Apps saved', value: data?.apps_saved ?? 0, sub: 'websites and software', to: '/apps' },
-    { label: 'App opens this week', value: data?.app_opens_this_week ?? 0, sub: 'clicked from MyDeck', to: '/apps' },
   ]
 
   return (
@@ -109,35 +116,64 @@ export function HomePage() {
           <h2 id="proj-h" className="block__title">
             Active projects
           </h2>
-          <span className="tile__soon">Arrives in step 3</span>
+          <span className="muted block__note">Sorted by last update</span>
+          <Link to="/projects" className="block__link">
+            All projects →
+          </Link>
         </div>
-        <p className="muted block__note">Your projects, their status and progress will show here.</p>
+        {data && data.projects.length === 0 ? (
+          <p className="muted block__note">
+            No projects yet. <Link to="/projects">Add your first project</Link>.
+          </p>
+        ) : (
+          <ul className="mini-list home-projects">
+            {data?.projects.map((p) => (
+              <li key={p.id} className="mini-list__row home-projects__row">
+                <span className="project-card__badge" aria-hidden="true">
+                  {initials(p.name)}
+                </span>
+                <Link to={`/projects/${p.id}`} className="mini-list__text home-projects__name">
+                  {p.name}
+                  {p.description && <span className="muted home-projects__desc">{p.description}</span>}
+                </Link>
+                <StatusChip status={p.status} />
+                <div className="home-projects__progress">
+                  <ProgressBar value={p.progress} label={`${p.name} progress`} />
+                </div>
+                <span className="muted home-projects__tech">{p.tech}</span>
+                <span className="label">{timeAgo(p.updated_at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <div className="row">
-        <section className="card block row__wide in" aria-labelledby="inbox-h" style={{ '--delay': '0.36s' } as CSSProperties}>
+        <section className="card block row__wide in" aria-labelledby="tasks-h" style={{ '--delay': '0.36s' } as CSSProperties}>
           <div className="block__head">
-            <h2 id="inbox-h" className="block__title">
-              Recent in Inbox
+            <h2 id="tasks-h" className="block__title">
+              Today’s tasks
             </h2>
-            <Link to="/inbox" className="block__link">
-              Open Inbox →
+            <Link to="/tasks" className="block__link">
+              Open board →
             </Link>
           </div>
-          {data && data.recent_inbox.length === 0 ? (
-            <p className="muted block__note">Nothing to sort. Capture a thought and it lands here.</p>
+          {data && data.today_tasks.length === 0 ? (
+            <p className="muted block__note">Nothing due today. Enjoy it, or plan something on the Tasks page.</p>
           ) : (
             <ul className="mini-list">
-              {data?.recent_inbox.map((item) => (
-                <li key={item.id} className="mini-list__row">
-                  <span className={`kind kind--${item.kind}`}>{KIND_LABELS[item.kind]}</span>
-                  <span className="mini-list__text">{item.title || (item.kind === 'link' ? hostOf(item.url) : item.text)}</span>
-                  <span className="label">{timeAgo(item.created_at)}</span>
+              {data?.today_tasks.map((t) => (
+                <li key={t.id} className={`mini-list__row${t.status === 'done' ? ' is-done' : ''}`}>
+                  <DoneBox task={t} />
+                  <button type="button" className="mini-list__text task-row__title" onClick={() => setEditing({ task: t })}>
+                    {t.title}
+                  </button>
+                  {t.project_name && <span className="kind">{t.project_name}</span>}
+                  <DueLine task={t} />
                 </li>
               ))}
             </ul>
           )}
-          <p className="muted block__note block__note--soon">Today’s tasks join this page in step 3.</p>
         </section>
 
         <section className="card block row__narrow in" aria-labelledby="week-h" style={{ '--delay': '0.42s' } as CSSProperties}>
@@ -145,11 +181,38 @@ export function HomePage() {
             <h2 id="week-h" className="block__title">
               This week
             </h2>
+            <Link to="/activity" className="block__link">
+              Activity →
+            </Link>
           </div>
-          <p className="muted block__note">Things captured and apps opened per day</p>
+          <p className="muted block__note">Tasks done per day</p>
           {data && <WeekChart week={data.week} />}
         </section>
       </div>
+
+      <section className="card block in" aria-labelledby="inbox-h" style={{ '--delay': '0.45s' } as CSSProperties}>
+        <div className="block__head">
+          <h2 id="inbox-h" className="block__title">
+            Recent in Inbox
+          </h2>
+          <Link to="/inbox" className="block__link">
+            Open Inbox →
+          </Link>
+        </div>
+        {data && data.recent_inbox.length === 0 ? (
+          <p className="muted block__note">Nothing to sort. Capture a thought and it lands here.</p>
+        ) : (
+          <ul className="mini-list">
+            {data?.recent_inbox.map((item) => (
+              <li key={item.id} className="mini-list__row">
+                <span className={`kind kind--${item.kind}`}>{KIND_LABELS[item.kind]}</span>
+                <span className="mini-list__text">{item.title || (item.kind === 'link' ? hostOf(item.url) : item.text)}</span>
+                <span className="label">{timeAgo(item.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="in" aria-labelledby="apps-h" style={{ '--delay': '0.48s' } as CSSProperties}>
         <div className="block__head">
@@ -173,6 +236,8 @@ export function HomePage() {
           </ul>
         )}
       </section>
+
+      {editing && <TaskForm task={editing.task} onClose={() => setEditing(null)} />}
     </>
   )
 }
