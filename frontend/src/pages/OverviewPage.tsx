@@ -4,7 +4,7 @@ import { useHome } from '../api/home'
 import { useAuth } from '../auth/AuthProvider'
 import { Icon } from '../components/Icon'
 import { useCountUp } from '../hooks/useCountUp'
-import { AREAS, BUILT_STEP } from '../layout/nav'
+import { AREAS } from '../layout/nav'
 import type { AreaId } from '../layout/nav'
 import './pages.css'
 
@@ -54,7 +54,6 @@ function AreaTile({ tile, index }: { tile: Tile; index: number }) {
           <span className="tile__unit">{tile.unit}</span>
         </div>
         <span className="tile__line">{area.blurb}</span>
-        {area.step > BUILT_STEP && <span className="tile__soon">Arrives in step {area.step}</span>}
       </Link>
     </li>
   )

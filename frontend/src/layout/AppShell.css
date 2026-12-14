@@ -74,7 +74,7 @@
   transition: background 0.2s;
 }
 
-.shell__link > span:not(.shell__step) {
+.shell__link > span:not(.shell__badge) {
   flex: 1;
 }
 
@@ -87,14 +87,6 @@
   color: var(--c-accent-text);
 }
 
-.shell__step {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--c-line);
-  color: var(--c-muted);
-}
 
 .shell__promo {
   margin-top: auto;
@@ -392,4 +384,66 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.shell__badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.shell__timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid var(--c-accent);
+  background: var(--c-card);
+  color: var(--c-text);
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.shell__timer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+.shell__timer-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shell__timer-clock {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--c-accent-text);
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (max-width: 760px) {
+  .shell__timer-name {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell__timer-dot {
+    animation: none;
+  }
 }

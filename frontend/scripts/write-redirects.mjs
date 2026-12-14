@@ -14,6 +14,8 @@ export function buildRedirects(origin) {
   if (!clean) throw new Error('MYDECK_API_ORIGIN is not set (the https address of the Django API).')
   if (!clean.startsWith('https://')) throw new Error(`MYDECK_API_ORIGIN must start with https:// (got "${clean}").`)
   const lines = PROXIED.map((path) => `${path}/*  ${clean}${path}/:splat  200`)
+  // Shared from the phone before the offline helper is running: open the share page.
+  lines.push('/share-target  /share  303')
   lines.push('/*  /index.html  200')
   return lines.join('\n') + '\n'
 }

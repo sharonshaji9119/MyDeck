@@ -19,7 +19,8 @@ COPY . .
 RUN DEBUG=false SECRET_KEY=build-only DATABASE_URL=sqlite:////tmp/build.sqlite3 \
     python manage.py collectstatic --noinput
 
-RUN useradd --create-home mydeck && chmod +x docker-entrypoint.sh
+RUN useradd --create-home mydeck && chmod +x docker-entrypoint.sh \
+    && mkdir -p /app/media && chown mydeck /app/media
 USER mydeck
 
 EXPOSE 8000

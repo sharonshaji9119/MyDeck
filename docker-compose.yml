@@ -35,8 +35,12 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+    volumes:
+      # Your uploaded files (PDFs, screenshots, voice notes) live here.
+      - media:/app/media
     ports:
       - "8010:8000"
 
 volumes:
   pgdata:
+  media:
