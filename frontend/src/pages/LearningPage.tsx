@@ -194,7 +194,7 @@ export function LearningPage() {
           </button>
           {(Object.keys(LEARNING_KINDS) as LearningKind[]).map((k) => (
             <button key={k} type="button" className={`pill${kind === k ? ' is-on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
-              {LEARNING_KINDS[k]}s
+              {k === 'code' ? 'Code' : `${LEARNING_KINDS[k]}s`}
             </button>
           ))}
         </div>

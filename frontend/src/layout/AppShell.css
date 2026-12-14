@@ -436,9 +436,14 @@
   }
 }
 
-@media (max-width: 760px) {
-  .shell__timer-name {
+@media (max-width: 1100px) {
+  .shell__timer-name,
+  .shell__kbd {
     display: none;
+  }
+
+  .shell__timer {
+    padding: 0 10px;
   }
 }
 
