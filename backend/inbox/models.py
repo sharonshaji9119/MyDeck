@@ -1,9 +1,10 @@
 from django.db import models
 
+from core.files import WithFile
 from core.models import OwnedModel
 
 
-class InboxItem(OwnedModel):
+class InboxItem(WithFile, OwnedModel):
     """Anything captured quickly, to be sorted later."""
 
     class Kind(models.TextChoices):
@@ -11,6 +12,8 @@ class InboxItem(OwnedModel):
         LINK = "link", "Link"
         IDEA = "idea", "Idea"
         TASK = "task", "Task"
+        FILE = "file", "File"
+        VOICE = "voice", "Voice note"
 
     class Status(models.TextChoices):
         NEW = "new", "To sort"
@@ -27,4 +30,4 @@ class InboxItem(OwnedModel):
         ordering = ["-created_at", "-id"]
 
     def __str__(self):
-        return self.title or self.url or self.text[:60]
+        return self.title or self.url or self.file_name or self.text[:60]

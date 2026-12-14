@@ -17,3 +17,8 @@ class InboxItemViewSet(OwnedViewSet):
         if kind in InboxItem.Kind.values:
             qs = qs.filter(kind=kind)
         return qs
+
+    def perform_destroy(self, instance):
+        if instance.file:
+            instance.file.delete(save=False)
+        instance.delete()

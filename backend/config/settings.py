@@ -5,6 +5,7 @@ home server comes from environment variables (see backend/.env.example).
 """
 
 import os
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
@@ -50,6 +51,7 @@ INSTALLED_APPS = [
     "inbox",
     "apps_sites",
     "work",
+    "learning",
 ]
 
 MIDDLEWARE = [
@@ -99,8 +101,32 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Uploaded files. Locally they live in backend/media. Online, set FILE_STORAGE_BUCKET
+# (any free S3-compatible storage) so files survive restarts of a free host.
+MEDIA_ROOT = Path(ENV.get("MEDIA_ROOT", BASE_DIR / "media"))
+MAX_UPLOAD_MB = 20
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024
+if ENV.get("FILE_STORAGE_BUCKET"):
+    DEFAULT_FILE_STORAGE_CONFIG = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": ENV["FILE_STORAGE_BUCKET"],
+            "endpoint_url": ENV.get("FILE_STORAGE_ENDPOINT") or None,
+            "region_name": ENV.get("FILE_STORAGE_REGION") or None,
+            "access_key": ENV.get("FILE_STORAGE_ACCESS_KEY", ""),
+            "secret_key": ENV.get("FILE_STORAGE_SECRET_KEY", ""),
+            "default_acl": None,
+            "querystring_auth": True,
+            "querystring_expire": 300,
+            "file_overwrite": False,
+        },
+    }
+else:
+    DEFAULT_FILE_STORAGE_CONFIG = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": DEFAULT_FILE_STORAGE_CONFIG,
     "staticfiles": {
         "BACKEND": (
             "django.contrib.staticfiles.storage.StaticFilesStorage"
