@@ -1,0 +1,31 @@
+# Render reads this file to set up MyDeck's server on the free plan.
+# Values marked "sync: false" are typed into Render's page, never saved here.
+services:
+  - type: web
+    name: mydeck-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    # region: singapore   # pick the one nearest your database (default: oregon)
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SIGNUP_OPEN   # type "true", then change to "false" once you've signed up
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: FRONTEND_URL  # your Netlify address, e.g. https://something.netlify.app
+        sync: false
+      - key: FILE_STORAGE_BUCKET
+        sync: false
+      - key: FILE_STORAGE_ENDPOINT
+        sync: false
+      - key: FILE_STORAGE_REGION
+        sync: false
+      - key: FILE_STORAGE_ACCESS_KEY
+        sync: false
+      - key: FILE_STORAGE_SECRET_KEY
+        sync: false

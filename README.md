@@ -89,22 +89,49 @@ Anyone can run a private MyDeck of their own from this code. Your copy has its o
 
 1. Fork or download this repository.
 2. To try it on your computer, follow "Run it on your computer" above.
-3. To use it on your phone too, follow "Going online" below with your own free accounts.
+3. To use it on your phone too, follow "Going online (free)" below with your own accounts.
 
 Each account only ever sees its own things. If several people share one copy, know that whoever hosts it controls the server and database, so they could technically read what is stored there. Set `SIGNUP_OPEN=false` if you don't want new people to register on your copy.
 
-## Going online (not done yet: needs your accounts and your OK)
+## Going online (free)
 
-1. Pick the free hosts: Netlify for the app; a Python host for the API (runs `backend/Dockerfile`); a PostgreSQL host.
-2. Create the PostgreSQL database and copy its address into the API host's `DATABASE_URL`.
-3. Deploy the API with the settings above, then make your admin login: `python manage.py createsuperuser`.
-4. Connect this repository to Netlify (it reads `netlify.toml`) and set `MYDECK_API_ORIGIN`.
-5. For Google and GitHub login, create an OAuth app on each and use these return addresses:
-   - `https://<your-netlify-site>/accounts/google/login/callback/`
-   - `https://<your-netlify-site>/accounts/github/login/callback/`
-6. Sign up, then set `SIGNUP_OPEN=false` until you want others to join.
-7. Free hosts can wipe their disk on restart, so set the `FILE_STORAGE_*` settings to keep uploads safe.
-8. For the Android app, follow `docs/android-app.md`.
+Use this for your own copy, so your phone and laptop reach the same MyDeck. You need a GitHub account and three free accounts. Don't add a bank card to any of them.
+
+| Service | What it does for MyDeck |
+| --- | --- |
+| [Supabase](https://supabase.com) | Keeps your data and uploaded files |
+| [Render](https://render.com) | Runs the server |
+| [Netlify](https://netlify.com) | Shows the website |
+
+**1. Get the code.** On this repository's GitHub page, press **Fork**.
+
+**2. Supabase: data and files**
+1. Make a new project. Press **Generate** for the database password and save it.
+2. Press **Connect**, choose **Session pooler**, and copy the address. Put your password in it and add `?sslmode=require` at the end. This is your `DATABASE_URL`.
+3. Under **Storage**, make a bucket called `mydeck-files`. Leave **Public** switched off.
+4. In the Storage settings, open the **S3** section. Note the endpoint and region, and make a new access key. Copy both parts of the key.
+
+**3. Render: the server**
+1. Choose **New**, then **Blueprint**, and pick your forked repository. Render reads `render.yaml`.
+2. Fill in the boxes it shows: `DATABASE_URL`, the five `FILE_STORAGE_*` values from step 2, and `SIGNUP_OPEN` = `true`. For `FRONTEND_URL`, type `https://example.com` for now.
+3. When it has started, copy its address (it ends in `.onrender.com`).
+
+**4. Netlify: the website**
+1. Import your forked repository. Netlify reads `netlify.toml`.
+2. Add an environment variable `MYDECK_API_ORIGIN` with your Render address, then deploy.
+3. Copy the website's address.
+
+**5. Finish**
+1. In Render, change `FRONTEND_URL` to your website's address.
+2. Open the website and create your account.
+3. In Render, change `SIGNUP_OPEN` to `false`, so nobody else can register on your copy.
+
+**Good to know**
+- The free server sleeps after 15 minutes without use. The next visit takes about a minute.
+- Supabase pauses a free project after about a week without use. Restart it from its dashboard.
+- "Forgot password" needs an email service, which isn't set up by these steps.
+- Google and GitHub login are optional. Set `GOOGLE_CLIENT_ID`/`_SECRET` or `GITHUB_CLIENT_ID`/`_SECRET` in Render. The return address is `https://<your-website>/accounts/google/login/callback/` (or `github`).
+- For the Android app, follow `docs/android-app.md`.
 
 ## Home server later
 

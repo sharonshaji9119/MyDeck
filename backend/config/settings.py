@@ -24,6 +24,9 @@ if not SECRET_KEY:
     SECRET_KEY = "dev-only-insecure-key-change-me"
 
 ALLOWED_HOSTS = env_list(ENV, "ALLOWED_HOSTS", ["localhost", "127.0.0.1"] if DEBUG else [])
+# Render tells the app its own address, so you don't have to type it.
+if ENV.get("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(ENV["RENDER_EXTERNAL_HOSTNAME"])
 FRONTEND_URL = ENV.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
 CSRF_TRUSTED_ORIGINS = env_list(ENV, "CSRF_TRUSTED_ORIGINS", [FRONTEND_URL])
 
@@ -108,6 +111,9 @@ MAX_UPLOAD_MB = 20
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024
 if ENV.get("FILE_STORAGE_BUCKET"):
+    # Newer AWS libraries add checksums that some S3-compatible hosts reject.
+    os.environ.setdefault("AWS_REQUEST_CHECKSUM_CALCULATION", "when_required")
+    os.environ.setdefault("AWS_RESPONSE_CHECKSUM_VALIDATION", "when_required")
     DEFAULT_FILE_STORAGE_CONFIG = {
         "BACKEND": "storages.backends.s3.S3Storage",
         "OPTIONS": {
@@ -120,6 +126,7 @@ if ENV.get("FILE_STORAGE_BUCKET"):
             "querystring_auth": True,
             "querystring_expire": 300,
             "file_overwrite": False,
+            "addressing_style": "path",
         },
     }
 else:
