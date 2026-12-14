@@ -97,3 +97,14 @@ def test_summary_tasks_and_projects(api, alice, bob):
     assert [x["name"] for x in data["projects"]] == ["MyDeck"]
     assert data["projects"][0]["open_tasks"] == 1
     assert data["week"][0]["done"] == 1
+
+
+def test_learning_counts(api, alice):
+    from learning.models import LearningItem
+
+    LearningItem.objects.create(owner=alice, title="new card", flashcard=True)
+    LearningItem.objects.create(owner=alice, title="later", flashcard=True, next_review="2026-12-30")
+    LearningItem.objects.create(owner=alice, title="note")
+    data = at(NOW, lambda: api.get(URL).data)
+    assert data["learning_items"] == 3
+    assert data["cards_due"] == 1

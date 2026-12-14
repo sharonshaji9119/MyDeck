@@ -349,3 +349,8 @@ h3 {
   border-color: var(--c-accent);
   color: var(--c-accent-text);
 }
+
+.icon-btn--small {
+  width: 32px;
+  height: 32px;
+}

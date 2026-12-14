@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { errorMessage } from '../api/client'
 import { KIND_LABELS, useDeleteInboxItem, useInbox, useUpdateInboxItem } from '../api/inbox'
 import type { InboxItem, InboxKind, InboxStatus } from '../api/inbox'
+import { fileSize } from '../api/learning'
 import { useSaveTask } from '../api/work'
 import { useCapture } from '../capture/CaptureProvider'
 import { ConfirmButton } from '../components/ConfirmButton'
@@ -20,13 +21,33 @@ const STATUS_TABS: { id: StatusFilter; label: string }[] = [
   { id: 'all', label: 'All' },
 ]
 
-const KINDS: InboxKind[] = ['note', 'link', 'idea', 'task']
+const KINDS: InboxKind[] = ['note', 'link', 'idea', 'task', 'file', 'voice']
 
 const EMPTY: Record<StatusFilter, string> = {
   new: 'Nothing to sort. Capture a thought with the + Capture button (or Alt+N).',
   sorted: 'Nothing sorted yet. Items you mark as sorted show up here.',
   archived: 'Nothing archived.',
   all: 'Your Inbox is empty. Capture a thought with the + Capture button (or Alt+N).',
+}
+
+/** A picture shows as a picture, a voice note as a player, anything else as a link. */
+function InboxFile({ item }: { item: InboxItem }) {
+  const url = item.file_url!
+  if (item.file_type.startsWith('image/')) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" className="inbox-item__image">
+        <img src={url} alt={item.file_name} loading="lazy" />
+      </a>
+    )
+  }
+  if (item.file_type.startsWith('audio/')) {
+    return <audio className="inbox-item__audio" controls preload="none" src={url} aria-label={item.file_name} />
+  }
+  return (
+    <a className="inbox-item__link" href={`${url}?download=1`}>
+      <Icon name="download" size={14} /> {item.file_name} · {fileSize(item.file_size)}
+    </a>
+  )
 }
 
 function InboxCard({ item, index }: { item: InboxItem; index: number }) {
@@ -48,8 +69,8 @@ function InboxCard({ item, index }: { item: InboxItem; index: number }) {
   const setStatus = (status: InboxStatus) =>
     update.mutate({ id: item.id, patch: { status } }, { onError: (e) => setError(errorMessage(e)) })
 
-  const heading = item.title || (item.kind === 'link' ? hostOf(item.url) : item.text)
-  const body = item.title || item.kind === 'link' ? item.text : ''
+  const heading = item.title || (item.kind === 'link' ? hostOf(item.url) : item.file_url ? item.file_name : item.text)
+  const body = item.title || item.kind === 'link' || item.file_url ? item.text : ''
 
   return (
     <li className="inbox-item card in" style={{ '--delay': `${Math.min(index, 8) * 0.04}s` } as CSSProperties}>
@@ -60,6 +81,7 @@ function InboxCard({ item, index }: { item: InboxItem; index: number }) {
       </div>
       <p className="inbox-item__text">{heading}</p>
       {body && <p className="muted inbox-item__body">{body}</p>}
+      {item.file_url && <InboxFile item={item} />}
       {item.kind === 'link' && (
         <a className="inbox-item__link" href={item.url} target="_blank" rel="noopener noreferrer">
           {item.url}
@@ -154,7 +176,7 @@ export function InboxPage() {
               aria-pressed={kind === k}
               onClick={() => setKind(k)}
             >
-              {KIND_LABELS[k]}s
+              {k === 'voice' ? 'Voice notes' : `${KIND_LABELS[k]}s`}
             </button>
           ))}
         </div>

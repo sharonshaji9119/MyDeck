@@ -69,6 +69,6 @@ describe('OverviewPage with live numbers', () => {
     const inbox = within(areas).getByRole('link', { name: /^inbox/i })
     await within(inbox).findByText('5', {}, { timeout: 3000 })
     expect(within(inbox).queryByText(/arrives in step/i)).not.toBeInTheDocument()
-    expect(within(within(areas).getByRole('link', { name: /^learning/i })).getByText(/arrives in step 4/i)).toBeInTheDocument()
+    expect(within(within(areas).getByRole('link', { name: /^activity/i })).getByText(/arrives in step 5/i)).toBeInTheDocument()
   })
 })

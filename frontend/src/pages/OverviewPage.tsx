@@ -10,13 +10,13 @@ import './pages.css'
 
 type Tile = { id: AreaId; count: number; unit: string }
 
-type Counts = { inbox: number; apps: number; projects: number; tasks: number }
+type Counts = { inbox: number; apps: number; projects: number; tasks: number; learning: number }
 
 // Areas from later build steps show 0 until they are built.
 const tilesFor = (counts: Counts): Tile[] => [
   { id: 'projects', count: counts.projects, unit: 'active' },
   { id: 'tasks', count: counts.tasks, unit: 'due today' },
-  { id: 'learning', count: 0, unit: 'items' },
+  { id: 'learning', count: counts.learning, unit: 'items' },
   { id: 'apps', count: counts.apps, unit: 'saved' },
   { id: 'inbox', count: counts.inbox, unit: 'to sort' },
   { id: 'activity', count: 0, unit: 'day streak' },
@@ -70,6 +70,7 @@ export function OverviewPage() {
     apps: home.data?.apps_saved ?? 0,
     projects: home.data?.active_projects ?? 0,
     tasks: home.data?.tasks_due_today ?? 0,
+    learning: home.data?.learning_items ?? 0,
   })
   return (
     <>

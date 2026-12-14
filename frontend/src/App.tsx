@@ -9,6 +9,7 @@ import { AppsPage } from './pages/AppsPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
 import { HomePage } from './pages/HomePage'
 import { InboxPage } from './pages/InboxPage'
+import { LearningPage } from './pages/LearningPage'
 import { LoginPage } from './pages/LoginPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { ProjectDetailPage } from './pages/ProjectDetailPage'
@@ -18,7 +19,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { SignupPage } from './pages/SignupPage'
 import { ThemeProvider } from './theme/ThemeProvider'
 
-const LATER = ['learning', 'activity', 'search'] as const
+const LATER = ['activity', 'search'] as const
 
 const queryClient = makeQueryClient()
 const forgetCachedData = () => queryClient.clear()
@@ -42,6 +43,7 @@ export default function App() {
                     <Route path="/projects" element={<ProjectsPage />} />
                     <Route path="/projects/:id" element={<ProjectDetailPage />} />
                     <Route path="/tasks" element={<TasksPage />} />
+                    <Route path="/learning" element={<LearningPage />} />
                     {LATER.map((id) => (
                       <Route key={id} path={`/${id}`} element={<ComingSoonPage area={id} />} />
                     ))}

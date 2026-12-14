@@ -15,7 +15,7 @@
   min-height: 90px;
 }
 
-.capture__later {
+.capture__drop {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -31,4 +31,71 @@
 .capture__hint {
   text-transform: none;
   letter-spacing: 0.02em;
+}
+
+.capture__drop.is-over {
+  border-color: var(--c-accent);
+  background: var(--c-soft);
+  color: var(--c-text);
+}
+
+.capture__file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--c-line);
+  background: var(--c-soft);
+}
+
+.capture__file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.capture__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.capture__mic {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.capture__mic.is-on {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.capture__save {
+  flex: 1;
+  min-height: 48px;
+}
+
+.capture__rec {
+  flex: 1;
+  font-family: var(--font-mono);
+  color: var(--c-accent-text);
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 8px var(--c-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capture__mic.is-on {
+    animation: none;
+  }
 }

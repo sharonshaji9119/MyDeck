@@ -499,3 +499,15 @@
     animation: none;
   }
 }
+
+.inbox-item__image img {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 280px;
+  border-radius: 12px;
+  border: 1px solid var(--c-line);
+}
+
+.inbox-item__audio {
+  width: min(100%, 360px);
+}

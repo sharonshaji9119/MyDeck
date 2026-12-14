@@ -10,6 +10,7 @@ from apps_sites.models import App, AppOpen
 from apps_sites.serializers import AppSerializer
 from inbox.models import InboxItem
 from inbox.serializers import InboxItemSerializer
+from learning.models import LearningItem
 from work.models import Project, Task
 from work.serializers import TaskSerializer
 
@@ -69,6 +70,10 @@ def home_summary(request):
             "tasks_due_today": due_today.count(),
             "tasks_done_this_week": tasks.filter(completed_at__gte=start).count(),
             "active_projects": projects.filter(status=Project.Status.ACTIVE).count(),
+            "learning_items": LearningItem.objects.filter(owner=user).count(),
+            "cards_due": LearningItem.objects.filter(owner=user, flashcard=True)
+            .filter(Q(next_review__isnull=True) | Q(next_review__lte=today))
+            .count(),
             "week": [
                 {
                     "date": d.isoformat(),

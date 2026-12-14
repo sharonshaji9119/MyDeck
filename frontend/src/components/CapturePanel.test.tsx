@@ -20,14 +20,19 @@ function setup() {
   const mocked = mockFetch({
     'GET /_allauth/browser/v1/auth/session': authenticatedSession,
     'GET /api/me/': { body: me },
-    'POST /api/inbox/': (init) => ({ status: 201, body: inboxItem(JSON.parse(init!.body as string)) }),
+    'POST /api/inbox/': (init) => ({
+      status: 201,
+      body: inboxItem(typeof init!.body === 'string' ? JSON.parse(init!.body) : { kind: 'file' }),
+    }),
   })
   renderWithProviders(routes, '/tasks')
   return mocked
 }
 
 const posted = (calls: ReturnType<typeof setup>['calls']) =>
-  calls.filter((c) => c.method === 'POST' && c.url === '/api/inbox/').map((c) => JSON.parse(c.init!.body as string))
+  calls
+    .filter((c) => c.method === 'POST' && c.url === '/api/inbox/' && typeof c.init!.body === 'string')
+    .map((c) => JSON.parse(c.init!.body as string))
 
 describe('Capture panel', () => {
   it('saves a note from any page', async () => {
@@ -71,5 +76,28 @@ describe('Capture panel', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('drops a file and sends it as a form upload', async () => {
+    const { calls } = setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'Capture' }))
+    const file = new File(['hello'], 'notes.pdf', { type: 'application/pdf' })
+    await userEvent.upload(screen.getByLabelText('Choose a file'), file)
+    expect(screen.getByText('notes.pdf')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /save to inbox/i }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
+    const form = calls.find((c) => c.method === 'POST')!.init!.body as FormData
+    expect(form.get('kind')).toBe('file')
+    expect((form.get('upload') as File).name).toBe('notes.pdf')
+  })
+
+  it('refuses a file over 20 MB before uploading', async () => {
+    const { calls } = setup()
+    await userEvent.click(await screen.findByRole('button', { name: 'Capture' }))
+    const big = new File(['x'], 'huge.zip')
+    Object.defineProperty(big, 'size', { value: 21 * 1024 * 1024 })
+    await userEvent.upload(screen.getByLabelText('Choose a file'), big)
+    expect(screen.getByRole('alert')).toHaveTextContent('too big')
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })
 })

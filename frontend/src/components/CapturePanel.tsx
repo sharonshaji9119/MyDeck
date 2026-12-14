@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
-import type { ClipboardEvent, FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, ClipboardEvent, DragEvent, FormEvent } from 'react'
 import { errorMessage } from '../api/client'
 import { KIND_LABELS, useCreateInboxItem } from '../api/inbox'
+import { MAX_UPLOAD_MB, fileSize } from '../api/learning'
 import type { InboxKind } from '../api/inbox'
 import { looksLikeUrl, normalizeUrl } from '../lib/format'
 import { Icon } from './Icon'
@@ -9,6 +10,56 @@ import { SidePanel } from './SidePanel'
 import './CapturePanel.css'
 
 const KINDS: InboxKind[] = ['note', 'link', 'idea', 'task']
+
+type Picked = { blob: Blob; name: string; voice: boolean }
+
+function tooBig(blob: Blob) {
+  return blob.size > MAX_UPLOAD_MB * 1024 * 1024
+}
+
+/** Record a voice note with the microphone (MediaRecorder). */
+function useRecorder(onDone: (blob: Blob) => void, onError: (msg: string) => void) {
+  const recorder = useRef<MediaRecorder | null>(null)
+  const [seconds, setSeconds] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (seconds === null) return
+    const timer = window.setTimeout(() => setSeconds((s) => (s === null ? null : s + 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [seconds])
+
+  useEffect(() => () => recorder.current?.stream.getTracks().forEach((t) => t.stop()), [])
+
+  async function start() {
+    if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      onError('This browser can’t record voice notes.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const chunks: Blob[] = []
+      const rec = new MediaRecorder(stream)
+      rec.ondataavailable = (e) => chunks.push(e.data)
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop())
+        onDone(new Blob(chunks, { type: rec.mimeType || 'audio/webm' }))
+      }
+      rec.start()
+      recorder.current = rec
+      setSeconds(0)
+    } catch {
+      onError('MyDeck needs permission to use the microphone.')
+    }
+  }
+
+  function stop() {
+    recorder.current?.stop()
+    recorder.current = null
+    setSeconds(null)
+  }
+
+  return { recording: seconds !== null, seconds: seconds ?? 0, start, stop }
+}
 
 type Props = { initialKind: InboxKind; onClose: () => void; onSaved: () => void }
 
@@ -20,6 +71,36 @@ export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
   const [error, setError] = useState<string | null>(null)
   const create = useCreateInboxItem()
   const urlRef = useRef<HTMLInputElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [picked, setPicked] = useState<Picked | null>(null)
+  const [dragging, setDragging] = useState(false)
+
+  function pick(blob: Blob, name: string, voice = false) {
+    setError(null)
+    if (tooBig(blob)) {
+      setError(`That file is too big. The limit is ${MAX_UPLOAD_MB} MB.`)
+      return
+    }
+    setPicked({ blob, name, voice })
+  }
+
+  const recorder = useRecorder(
+    (blob) => pick(blob, `voice-note-${new Date().toISOString().slice(0, 16).replace(':', '')}.webm`, true),
+    setError,
+  )
+
+  function onDrop(event: DragEvent) {
+    event.preventDefault()
+    setDragging(false)
+    const file = event.dataTransfer.files[0]
+    if (file) pick(file, file.name)
+  }
+
+  function onBrowse(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (file) pick(file, file.name)
+    event.target.value = ''
+  }
 
   // Picking "Link" moves the cursor straight into the address box.
   function pickKind(k: InboxKind) {
@@ -29,6 +110,12 @@ export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
 
   // Pasting just a web address into an empty note turns it into a Link.
   function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const image = Array.from(event.clipboardData.files ?? []).find((f) => f.type.startsWith('image/'))
+    if (image) {
+      event.preventDefault()
+      pick(image, image.name && image.name !== 'image.png' ? image.name : `screenshot-${Date.now()}.png`)
+      return
+    }
     const pasted = event.clipboardData.getData('text')
     if (kind !== 'link' && !text.trim() && looksLikeUrl(pasted)) {
       event.preventDefault()
@@ -40,6 +127,15 @@ export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    if (picked) {
+      try {
+        await create.mutateAsync({ kind: picked.voice ? 'voice' : 'file', text: text.trim(), upload: picked.blob, uploadName: picked.name })
+        onSaved()
+      } catch (err) {
+        setError(errorMessage(err))
+      }
+      return
+    }
     let saveKind = kind
     let saveUrl = url.trim()
     let saveText = text.trim()
@@ -113,10 +209,34 @@ export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
           />
         </label>
 
-        <div className="capture__later">
-          <Icon name="upload" size={22} />
-          <span>Files, screenshots and voice notes arrive in step 4.</span>
-        </div>
+        {picked ? (
+          <div className="capture__file">
+            <Icon name={picked.voice ? 'mic' : 'upload'} size={18} />
+            <span className="capture__file-name">{picked.name}</span>
+            <span className="muted">{fileSize(picked.blob.size)}</span>
+            <button type="button" className="icon-btn icon-btn--small" aria-label="Remove the file" onClick={() => setPicked(null)}>
+              <Icon name="close" size={13} />
+            </button>
+          </div>
+        ) : (
+          <div
+            className={`capture__drop${dragging ? ' is-over' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragging(true)
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+          >
+            <Icon name="upload" size={22} />
+            <span>Drop files or screenshots here, or paste a screenshot into the note</span>
+            <button type="button" className="link-btn" onClick={() => fileRef.current?.click()}>
+              or browse your files
+            </button>
+            <input ref={fileRef} type="file" hidden onChange={onBrowse} aria-label="Choose a file" />
+            <span className="label">Up to {MAX_UPLOAD_MB} MB</span>
+          </div>
+        )}
 
         {error && (
           <p className="error" role="alert">
@@ -124,9 +244,26 @@ export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
           </p>
         )}
 
-        <button type="submit" className="btn btn--primary btn--block" disabled={create.isPending}>
-          {create.isPending ? 'Saving…' : 'Save to Inbox'}
-        </button>
+        <div className="capture__actions">
+          <button
+            type="button"
+            className={`icon-btn capture__mic${recorder.recording ? ' is-on' : ''}`}
+            aria-label={recorder.recording ? 'Stop recording' : 'Record a voice note'}
+            aria-pressed={recorder.recording}
+            onClick={() => (recorder.recording ? recorder.stop() : void recorder.start())}
+          >
+            <Icon name={recorder.recording ? 'stop' : 'mic'} size={18} />
+          </button>
+          {recorder.recording ? (
+            <span className="capture__rec" role="status">
+              Recording… {Math.floor(recorder.seconds / 60)}:{String(recorder.seconds % 60).padStart(2, '0')}
+            </span>
+          ) : (
+            <button type="submit" className="btn btn--primary capture__save" disabled={create.isPending}>
+              {create.isPending ? 'Saving…' : 'Save to Inbox'}
+            </button>
+          )}
+        </div>
         <span className="label capture__hint">Goes to your Inbox. Sort it whenever you like. Shortcut: Alt+N.</span>
       </form>
     </SidePanel>
