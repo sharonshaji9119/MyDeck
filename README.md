@@ -1,0 +1,84 @@
+# MyDeck
+
+Your personal workspace: projects, tasks, learning, apps and quick notes in one place, on any device, with one login.
+
+- **Front end:** React (Vite + TypeScript) in `frontend/`
+- **Back end:** Django REST API + PostgreSQL in `backend/`
+
+## Run it on your computer
+
+You need Python 3.13 and Node 24. Open two terminals.
+
+**Terminal 1, the API** (first time only: make the virtual environment, install, copy settings, create the database):
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\pip install -r requirements-dev.txt
+copy .env.example .env
+.venv\Scripts\python manage.py migrate
+```
+
+Then, every time:
+
+```powershell
+cd backend; .venv\Scripts\python manage.py runserver 127.0.0.1:8010
+```
+
+**Terminal 2, the app** (first time: `npm install`):
+
+```powershell
+cd frontend; npm run dev
+```
+
+Open http://localhost:5173 and create your account.
+
+Locally the API uses a small SQLite file instead of PostgreSQL. That is only allowed while `DEBUG=true`; online, MyDeck refuses to start without a real PostgreSQL database, so your data can't silently vanish.
+
+The API uses port 8010 because 8000 is often taken. To use another port, start the API on it and set `MYDECK_API=http://127.0.0.1:<port>` before `npm run dev`.
+
+## Run the tests
+
+```powershell
+cd backend; .venv\Scripts\pytest
+```
+
+```powershell
+cd frontend; npm test
+```
+
+## How the pieces fit
+
+The browser only ever talks to one address. Requests for `/api`, `/_allauth` (login), `/accounts` (Google/GitHub return here), `/admin` and `/static` are passed through to Django; everything else is the React app. Locally Vite does this; online, Netlify does it (`frontend/scripts/write-redirects.mjs`); on the home server, nginx will. One address means login uses ordinary secure cookies.
+
+Free servers sleep when unused. When the API is asleep, the app shows "Waking up MyDeck…" and keeps trying for up to 90 seconds.
+
+## Settings (environment variables)
+
+| Name | What it is | Example |
+| --- | --- | --- |
+| `DEBUG` | `true` only on your computer | `false` |
+| `SECRET_KEY` | Long random string, keep it secret | (generate one) |
+| `DATABASE_URL` | PostgreSQL address (required online) | `postgres://user:pass@host:5432/mydeck` |
+| `ALLOWED_HOSTS` | The API's own host name(s) | `mydeck-api.example.com` |
+| `FRONTEND_URL` | Where the app lives | `https://mydeck.netlify.app` |
+| `CSRF_TRUSTED_ORIGINS` | Usually the same as `FRONTEND_URL` | `https://mydeck.netlify.app` |
+| `SIGNUP_OPEN` | Let new people sign up | `true` now, `false` after you join |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google login (button hidden if empty) | |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub login (button hidden if empty) | |
+| `MYDECK_API_ORIGIN` | Netlify only: the API's https address | `https://mydeck-api.example.com` |
+
+## Going online (not done yet: needs your accounts and your OK)
+
+1. Pick the free hosts: Netlify for the app; a Python host for the API (runs `backend/Dockerfile`); a PostgreSQL host.
+2. Create the PostgreSQL database and copy its address into the API host's `DATABASE_URL`.
+3. Deploy the API with the settings above, then make your admin login: `python manage.py createsuperuser`.
+4. Connect this repository to Netlify (it reads `netlify.toml`) and set `MYDECK_API_ORIGIN`.
+5. For Google and GitHub login, create an OAuth app on each and use these return addresses:
+   - `https://<your-netlify-site>/accounts/google/login/callback/`
+   - `https://<your-netlify-site>/accounts/github/login/callback/`
+6. Sign up, then set `SIGNUP_OPEN=false` until you want others to join.
+
+## Home server later
+
+`docker-compose.yml` runs the API and PostgreSQL together: put `POSTGRES_PASSWORD`, `SECRET_KEY` and the other settings in a `.env` file next to it, then `docker compose up -d --build`.
