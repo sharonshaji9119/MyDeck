@@ -1,8 +1,7 @@
 from datetime import timedelta
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models.functions import TruncDate
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -11,15 +10,10 @@ from apps_sites.models import App, AppOpen
 from apps_sites.serializers import AppSerializer
 from inbox.models import InboxItem
 from inbox.serializers import InboxItemSerializer
+from work.models import Project, Task
+from work.serializers import TaskSerializer
 
-
-def zone_from(request):
-    """The browser's time zone (?tz=Asia/Kolkata), so "today" matches the person's clock."""
-    name = request.query_params.get("tz", "")
-    try:
-        return ZoneInfo(name) if name else timezone.get_current_timezone()
-    except (ZoneInfoNotFoundError, ValueError):
-        return timezone.get_current_timezone()
+from .timezones import zone_from
 
 
 def week_start(now, tz):
@@ -49,9 +43,20 @@ def home_summary(request):
     inbox = InboxItem.objects.filter(owner=user)
     apps = App.objects.filter(owner=user)
     opens = AppOpen.objects.filter(owner=user)
+    tasks = Task.objects.filter(owner=user).select_related("project")
+    projects = Project.objects.filter(owner=user)
+    today = timezone.localtime(timezone.now(), tz).date()
+    due_today = tasks.exclude(status=Task.Status.DONE).filter(due_date__lte=today)
 
     captured = per_day(inbox, start, tz)
     opened = per_day(opens, start, tz)
+    done_rows = (
+        tasks.filter(completed_at__gte=start)
+        .annotate(day=TruncDate("completed_at", tzinfo=tz))
+        .values("day")
+        .annotate(n=Count("id"))
+    )
+    done = {row["day"]: row["n"] for row in done_rows}
     days = [(start + timedelta(days=i)).date() for i in range(7)]
 
     context = {"request": request}
@@ -61,10 +66,31 @@ def home_summary(request):
             "captured_this_week": inbox.filter(created_at__gte=start).count(),
             "apps_saved": apps.count(),
             "app_opens_this_week": opens.filter(created_at__gte=start).count(),
+            "tasks_due_today": due_today.count(),
+            "tasks_done_this_week": tasks.filter(completed_at__gte=start).count(),
+            "active_projects": projects.filter(status=Project.Status.ACTIVE).count(),
             "week": [
-                {"date": d.isoformat(), "captured": captured.get(d, 0), "opens": opened.get(d, 0)} for d in days
+                {
+                    "date": d.isoformat(),
+                    "captured": captured.get(d, 0),
+                    "opens": opened.get(d, 0),
+                    "done": done.get(d, 0),
+                } for d in days
             ],
             "pinned_apps": AppSerializer(apps.filter(pinned=True)[:8], many=True, context=context).data,
+            "projects": [
+                {
+                    "id": p.id, "name": p.name, "description": p.description, "status": p.status,
+                    "progress": p.progress, "tech": p.tech, "updated_at": p.updated_at,
+                    "open_tasks": p.open_tasks,
+                }
+                for p in projects.exclude(status=Project.Status.DONE)
+                .annotate(open_tasks=Count("tasks", filter=~Q(tasks__status=Task.Status.DONE)))
+                .order_by("-updated_at")[:5]
+            ],
+            "today_tasks": TaskSerializer(
+                due_today.order_by("due_date", "due_time", "id")[:8], many=True, context=context
+            ).data,
             "recent_inbox": InboxItemSerializer(
                 inbox.filter(status=InboxItem.Status.NEW)[:5], many=True, context=context
             ).data,

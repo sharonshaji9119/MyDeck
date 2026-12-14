@@ -49,8 +49,8 @@ def test_summary_counts(api, alice):
     assert data["apps_saved"] == 2
     assert data["app_opens_this_week"] == 2
     days = {d["date"]: d for d in data["week"]}
-    assert days["2026-12-14"] == {"date": "2026-12-14", "captured": 1, "opens": 1}
-    assert days["2026-12-17"] == {"date": "2026-12-17", "captured": 1, "opens": 1}
+    assert days["2026-12-14"] == {"date": "2026-12-14", "captured": 1, "opens": 1, "done": 0}
+    assert days["2026-12-17"] == {"date": "2026-12-17", "captured": 1, "opens": 1, "done": 0}
     assert [a["name"] for a in data["pinned_apps"]] == ["Claude"]
     assert [i["text"] for i in data["recent_inbox"]] == ["mon", "old"]
 
@@ -69,9 +69,31 @@ def test_week_follows_browser_time_zone(api, alice):
     early_monday_india = datetime(2026, 12, 13, 20, 30, tzinfo=dt_tz.utc)
     at(early_monday_india, lambda: InboxItem.objects.create(owner=alice, text="early"))
     data = at(early_monday_india, lambda: api.get(URL, {"tz": "Asia/Kolkata"}).data)
-    assert data["week"][0] == {"date": "2026-12-14", "captured": 1, "opens": 0}
+    assert data["week"][0] == {"date": "2026-12-14", "captured": 1, "opens": 0, "done": 0}
     assert data["captured_this_week"] == 1
 
 
 def test_bad_time_zone_falls_back(api):
     assert at(NOW, lambda: api.get(URL, {"tz": "Not/AZone"}).status_code) == 200
+
+
+def test_summary_tasks_and_projects(api, alice, bob):
+    from datetime import date
+
+    from work.models import Project, Task
+
+    p = Project.objects.create(owner=alice, name="MyDeck")
+    Project.objects.create(owner=alice, name="Old", status="done")
+    Project.objects.create(owner=bob, name="Bob's")
+    Task.objects.create(owner=alice, title="today", due_date=date(2026, 12, 17), project=p)
+    Task.objects.create(owner=alice, title="late", due_date=date(2026, 12, 16))
+    Task.objects.create(owner=alice, title="later", due_date=date(2026, 12, 25))
+    Task.objects.create(owner=alice, title="done", status="done", completed_at=MONDAY)
+    data = at(NOW, lambda: api.get(URL).data)
+    assert data["active_projects"] == 1
+    assert data["tasks_due_today"] == 2
+    assert data["tasks_done_this_week"] == 1
+    assert [t["title"] for t in data["today_tasks"]] == ["late", "today"]
+    assert [x["name"] for x in data["projects"]] == ["MyDeck"]
+    assert data["projects"][0]["open_tasks"] == 1
+    assert data["week"][0]["done"] == 1

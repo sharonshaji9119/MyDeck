@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "accounts",
     "inbox",
     "apps_sites",
+    "work",
 ]
 
 MIDDLEWARE = [
