@@ -101,7 +101,7 @@ describe('SettingsPage', () => {
     const input = await screen.findByLabelText(/display name/i)
     await userEvent.type(input, 'Sam')
     await userEvent.click(screen.getByRole('button', { name: /save name/i }))
-    expect(await screen.findByText(/saved/i)).toBeInTheDocument()
+    expect(await screen.findByText(/^saved\.$/i)).toBeInTheDocument()
     const patch = calls.find((c) => c.method === 'PATCH')
     expect(JSON.parse(patch!.init!.body as string)).toEqual({ display_name: 'Sam' })
   })

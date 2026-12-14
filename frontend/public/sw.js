@@ -90,7 +90,7 @@ async function receiveShare(request) {
     await cache.put(key, new Response(file, { headers: { 'Content-Type': file.type || 'application/octet-stream' } }))
   }
   await cache.put('/shared/meta', new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }))
-  return Response.redirect('/share?from=share-menu', 303)
+  return Response.redirect(new URL('/share?from=share-menu', self.location.origin).href, 303)
 }
 
 self.addEventListener('fetch', (event) => {

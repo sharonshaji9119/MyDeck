@@ -112,3 +112,29 @@ describe('Settings: phone and reminders', () => {
     expect(screen.getByRole('region', { name: /reminders/i })).toHaveTextContent(/can’t show notifications/i)
   })
 })
+
+describe('Settings: backup', () => {
+  it('downloads from one link and restores by adding', async () => {
+    const { calls } = setup('/settings', { 'POST /api/backup/restore/': { body: { total: 12, mode: 'add', restored: {} } } })
+    const backup = await screen.findByRole('region', { name: /backup/i })
+    expect(within(backup).getByRole('link', { name: /download backup/i })).toHaveAttribute('href', '/api/backup/')
+    await userEvent.upload(within(backup).getByLabelText('Choose a backup file'), new File(['zip'], 'mydeck-backup.zip', { type: 'application/zip' }))
+    await userEvent.click(within(backup).getByRole('button', { name: /add to my data/i }))
+    expect(await within(backup).findByRole('status')).toHaveTextContent('12 things restored.')
+    const form = calls.find((c) => c.url === '/api/backup/restore/')!.init!.body as FormData
+    expect(form.get('mode')).toBe('add')
+    expect((form.get('file') as File).name).toBe('mydeck-backup.zip')
+  })
+
+  it('replacing everything asks first', async () => {
+    const { calls } = setup('/settings', { 'POST /api/backup/restore/': { body: { total: 3, mode: 'replace', restored: {} } } })
+    const backup = await screen.findByRole('region', { name: /backup/i })
+    await userEvent.upload(within(backup).getByLabelText('Choose a backup file'), new File(['zip'], 'b.zip'))
+    await userEvent.click(within(backup).getByRole('button', { name: /^replace everything$/i }))
+    expect(calls.some((c) => c.url === '/api/backup/restore/')).toBe(false)
+    expect(within(backup).getByText(/what you saved after it will be gone/i)).toBeInTheDocument()
+    await userEvent.click(within(backup).getByRole('button', { name: /^replace everything$/i }))
+    expect(await within(backup).findByRole('status')).toHaveTextContent('replacing what was there')
+    expect((calls.find((c) => c.url === '/api/backup/restore/')!.init!.body as FormData).get('mode')).toBe('replace')
+  })
+})

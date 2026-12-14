@@ -273,3 +273,36 @@
   gap: 6px;
   color: var(--c-muted);
 }
+
+.panel__label {
+  font-weight: 600;
+}
+
+.backup-restore {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-line);
+}
+
+.backup-restore__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.backup-restore__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  margin-right: auto;
+}
+
+.ok {
+  margin: 0;
+  color: var(--c-accent-text);
+  font-weight: 500;
+}

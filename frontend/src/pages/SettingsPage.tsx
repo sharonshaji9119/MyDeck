@@ -5,6 +5,7 @@ import { firstErrorMessage } from '../api/allauth'
 import { updateMe } from '../api/me'
 import { useAuth } from '../auth/AuthProvider'
 import { useLook } from '../auth/useLook'
+import { BackupSection } from '../components/BackupSection'
 import { PhoneSection, RemindersSection } from '../components/DeviceSettings'
 import { PALETTE_INFO } from '../theme/palettes'
 import type { PaletteName, ThemeName } from '../theme/palettes'
@@ -129,10 +130,7 @@ export function SettingsPage() {
       <PhoneSection />
       <RemindersSection />
 
-      <section className="panel card in" style={{ ['--delay' as string]: '0.28s' }} aria-labelledby="backup-h">
-        <h2 id="backup-h" className="panel__title">Backup</h2>
-        <p className="muted panel__text">One-click download of all your data as one file. Arrives in step 7.</p>
-      </section>
+      <BackupSection />
     </>
   )
 }
