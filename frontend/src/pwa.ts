@@ -31,6 +31,7 @@ export function useOnline() {
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
 let deferred: InstallPrompt | null = null
+let justInstalled = false
 const listeners = new Set<() => void>()
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -40,6 +41,7 @@ if (typeof window !== 'undefined') {
   })
   window.addEventListener('appinstalled', () => {
     deferred = null
+    justInstalled = true
     listeners.forEach((l) => l())
   })
 }
@@ -54,7 +56,7 @@ export function useInstallPrompt() {
       listeners.delete(l)
     }
   }, [])
-  const installed = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches
+  const installed = justInstalled || (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches)
   return {
     canInstall: !!deferred,
     installed,

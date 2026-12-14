@@ -35,3 +35,16 @@ describe('WakeGate', () => {
     expect(fn.mock.calls.length).toBeGreaterThanOrEqual(4)
   })
 })
+
+describe('WakeGate with no internet', () => {
+  it('opens the saved copy straight away', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(
+      <WakeGate>
+        <p>the app</p>
+      </WakeGate>,
+    )
+    expect(await screen.findByText('the app')).toBeInTheDocument()
+    online.mockRestore()
+  })
+})

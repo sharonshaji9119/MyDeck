@@ -31,6 +31,12 @@ export function WakeGate({ children, retryMs = 3000, messageAfterMs = 2500, give
     timers.current.push(window.setTimeout(() => !cancelled && setSlow(true), messageAfterMs))
 
     const check = async () => {
+      // No internet at all: don't wait for the server, open the saved copy.
+      if (!navigator.onLine) {
+        clearTimers()
+        setState('ready')
+        return
+      }
       try {
         const res = await fetch('/api/health/', { credentials: 'include' })
         if (res.ok) {
@@ -77,6 +83,11 @@ export function WakeGate({ children, retryMs = 3000, messageAfterMs = 2500, give
         <button type="button" className="btn btn--primary" onClick={tryAgain}>
           Try again
         </button>
+        {navigator.serviceWorker?.controller && (
+          <button type="button" className="btn" onClick={() => setState('ready')}>
+            View the saved copy
+          </button>
+        )}
       </Splash>
     )
   }
