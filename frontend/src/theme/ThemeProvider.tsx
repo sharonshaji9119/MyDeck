@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { DEFAULT_LOOK, PALETTES, cssVar, isLook } from './palettes'
 import type { Look, PaletteName, ThemeName, Tokens } from './palettes'
@@ -39,9 +39,6 @@ function paint(look: Look) {
 
 export function ThemeProvider({ children, onChange }: { children: ReactNode; onChange?: (look: Look) => void }) {
   const [look, setLook] = useState<Look>(readCachedLook)
-  const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
-
   useLayoutEffect(() => {
     paint(look)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(look))
@@ -52,9 +49,9 @@ export function ThemeProvider({ children, onChange }: { children: ReactNode; onC
       const merged = { ...look, ...next }
       if (merged.theme === look.theme && merged.palette === look.palette) return
       setLook(merged)
-      onChangeRef.current?.(merged)
+      onChange?.(merged)
     },
-    [look],
+    [look, onChange],
   )
 
   const api = useMemo<ThemeApi>(
