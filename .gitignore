@@ -17,3 +17,12 @@ Thumbs.db
 .vscode/
 .idea/
 backend/media/
+# Private things that must never be published
+.env.*
+!.env.example
+*.sqlite3
+mydeck-backup-*.zip
+mydeck-*.csv
+*.jks
+*.keystore
+local.properties
