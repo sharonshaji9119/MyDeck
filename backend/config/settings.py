@@ -47,6 +47,8 @@ INSTALLED_APPS = [
     "allauth.headless",
     "core",
     "accounts",
+    "inbox",
+    "apps_sites",
 ]
 
 MIDDLEWARE = [
