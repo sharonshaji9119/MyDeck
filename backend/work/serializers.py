@@ -3,7 +3,7 @@ from rest_framework import serializers
 
 from core.api import OwnerScopedPrimaryKeyField, with_scheme
 
-from .models import Milestone, Project, Task
+from .models import Milestone, Project, Task, TimeEntry
 
 
 class MilestoneSerializer(serializers.ModelSerializer):
@@ -97,3 +97,25 @@ class TaskSerializer(serializers.ModelSerializer):
                 position=task.position,
             )
         return task
+
+
+class TimeEntrySerializer(serializers.ModelSerializer):
+    project = OwnerScopedPrimaryKeyField(queryset=Project.objects.all())
+    project_name = serializers.CharField(source="project.name", read_only=True)
+    seconds = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = TimeEntry
+        fields = ["id", "project", "project_name", "started_at", "ended_at", "note", "seconds"]
+        read_only_fields = ["id"]
+
+    def validate(self, attrs):
+        start = attrs.get("started_at", self.instance.started_at if self.instance else None)
+        end = attrs.get("ended_at", self.instance.ended_at if self.instance else None)
+        if start is None:
+            raise serializers.ValidationError({"started_at": "Say when you started."})
+        if end and end <= start:
+            raise serializers.ValidationError({"ended_at": "The end must be after the start."})
+        if end and (end - start).total_seconds() > 24 * 3600:
+            raise serializers.ValidationError({"ended_at": "One entry can be at most 24 hours."})
+        return attrs

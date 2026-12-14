@@ -3,12 +3,14 @@ from datetime import timedelta
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from core.api import OwnedViewSet
 from core.timezones import zone_from
 
-from .models import Milestone, Project, Task
-from .serializers import MilestoneSerializer, ProjectSerializer, TaskSerializer
+from .models import Milestone, Project, Task, TimeEntry
+from .serializers import MilestoneSerializer, ProjectSerializer, TaskSerializer, TimeEntrySerializer
 
 
 class ProjectViewSet(OwnedViewSet):
@@ -74,3 +76,43 @@ class TaskViewSet(OwnedViewSet):
         except serializers.ValidationError:
             qs = qs.none()
         return qs
+
+
+class TimeEntryViewSet(OwnedViewSet):
+    """The project timer. Only one timer runs at a time: starting one stops the other."""
+
+    queryset = TimeEntry.objects.select_related("project")
+    serializer_class = TimeEntrySerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        project = self.request.query_params.get("project")
+        if project and project.isdigit():
+            qs = qs.filter(project_id=int(project))
+        return qs[:200] if self.action == "list" else qs
+
+    def _stop_running(self):
+        now = timezone.now()
+        for entry in TimeEntry.objects.filter(owner=self.request.user, ended_at__isnull=True):
+            entry.ended_at = min(now, entry.started_at + timedelta(hours=24))
+            entry.save(update_fields=["ended_at", "updated_at"])
+
+    @action(detail=False, methods=["get"])
+    def running(self, request):
+        entry = super().get_queryset().filter(ended_at__isnull=True).first()
+        return Response(self.get_serializer(entry).data if entry else None)
+
+    @action(detail=False, methods=["post"])
+    def start(self, request):
+        serializer = self.get_serializer(
+            data={"project": request.data.get("project"), "note": request.data.get("note", ""), "started_at": timezone.now()}
+        )
+        serializer.is_valid(raise_exception=True)
+        self._stop_running()
+        entry = serializer.save(owner=request.user)
+        return Response(self.get_serializer(entry).data, status=201)
+
+    @action(detail=False, methods=["post"])
+    def stop(self, request):
+        self._stop_running()
+        return Response(None, status=204)

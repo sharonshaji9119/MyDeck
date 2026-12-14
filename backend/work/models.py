@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.core.validators import MaxValueValidator
 from django.db import models
+from django.utils import timezone
 
 from core.models import OwnedModel
 
@@ -96,3 +97,20 @@ class Task(OwnedModel):
             except ValueError:
                 continue
         return None
+
+
+class TimeEntry(OwnedModel):
+    """Time spent on a project, from the timer. A running timer has no end yet."""
+
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="time_entries")
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+    note = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    @property
+    def seconds(self):
+        end = self.ended_at or timezone.now()
+        return max(0, int((end - self.started_at).total_seconds()))
