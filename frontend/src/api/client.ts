@@ -59,3 +59,42 @@ export async function apiFetch<T = unknown>(path: string, init: ApiInit = {}): P
   if (!response.ok) throw new ApiError(response.status, data)
   return data as T
 }
+
+/** "?status=new&kind=link" from an object, skipping empty values. */
+export function toQuery(params: Record<string, string | number | boolean | null | undefined>): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, String(value))
+  }
+  const text = search.toString()
+  return text ? `?${text}` : ''
+}
+
+function firstMessage(body: unknown): string | null {
+  if (typeof body === 'string') return body
+  if (Array.isArray(body)) {
+    for (const part of body) {
+      const found = firstMessage(part)
+      if (found) return found
+    }
+    return null
+  }
+  if (body && typeof body === 'object') {
+    for (const value of Object.values(body as Record<string, unknown>)) {
+      const found = firstMessage(value)
+      if (found) return found
+    }
+  }
+  return null
+}
+
+/** Turn any failed call into one plain sentence for the screen. */
+export function errorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  if (error instanceof TypeError) return "Can't reach MyDeck right now. Check your internet and try again."
+  if (error instanceof ApiError) {
+    if (error.status === 400) return firstMessage(error.body) ?? fallback
+    if (error.status === 401 || error.status === 403) return 'Your login has ended. Please log in again.'
+    if (error.status === 404) return 'That item is gone. It may have been deleted.'
+  }
+  return fallback
+}

@@ -2,13 +2,23 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { CaptureProvider, useCapture } from '../capture/CaptureProvider'
 import { useLook } from '../auth/useLook'
 import { Icon } from '../components/Icon'
-import { AREAS, MENU, areaForPath } from './nav'
+import { AREAS, BUILT_STEP, MENU, areaForPath } from './nav'
 import './AppShell.css'
 
 /** Sidebar + top bar around every page you see after logging in. */
 export function AppShell() {
+  return (
+    <CaptureProvider>
+      <Shell />
+    </CaptureProvider>
+  )
+}
+
+function Shell() {
+  const capture = useCapture()
   const { user, signOut } = useAuth()
   const { theme, toggleTheme } = useLook()
   const location = useLocation()
@@ -49,7 +59,7 @@ export function AppShell() {
               <NavLink key={id} to={a.path} className="shell__link">
                 <Icon name={a.icon} />
                 <span>{a.label}</span>
-                {a.step > 1 && <span className="shell__step" title={`Arrives in build step ${a.step}`}>S{a.step}</span>}
+                {a.step > BUILT_STEP && <span className="shell__step" title={`Arrives in build step ${a.step}`}>S{a.step}</span>}
               </NavLink>
             )
           })}
@@ -98,6 +108,10 @@ export function AppShell() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </form>
+          <button type="button" className="btn btn--primary shell__capture" onClick={() => capture.open()} aria-label="Capture" title="Quick capture (Alt+N)">
+            <Icon name="plus" size={16} stroke={2.2} />
+            <span className="shell__capture-text">Capture</span>
+          </button>
           <button
             type="button"
             className="icon-btn"

@@ -243,6 +243,12 @@
   display: none;
 }
 
+.shell__capture {
+  min-height: 44px;
+  padding: 0 16px;
+  box-shadow: none;
+}
+
 /* ---- Phones and small tablets: sidebar becomes a slide-in menu ---- */
 @media (max-width: 900px) {
   .shell__side {
@@ -285,6 +291,16 @@
   }
 
   .shell__me-name {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .shell__capture {
+    padding: 0 12px;
+  }
+
+  .shell__capture-text {
     display: none;
   }
 }

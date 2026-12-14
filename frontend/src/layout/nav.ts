@@ -26,6 +26,9 @@ export const AREAS: Record<AreaId, Area> = {
   settings: { id: 'settings', label: 'Settings', path: '/settings', icon: 'settings', step: 1, blurb: 'Theme, palette, account and backup.' },
 }
 
+/** The newest build step that is finished. Areas from later steps show a chip. */
+export const BUILT_STEP = 2
+
 export const MENU: AreaId[] = ['overview', 'home', 'inbox', 'apps', 'projects', 'tasks', 'learning', 'activity']
 
 export function areaForPath(pathname: string): Area | undefined {

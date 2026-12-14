@@ -1,21 +1,24 @@
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { useHome } from '../api/home'
 import { useAuth } from '../auth/AuthProvider'
 import { Icon } from '../components/Icon'
 import { useCountUp } from '../hooks/useCountUp'
-import { AREAS } from '../layout/nav'
+import { AREAS, BUILT_STEP } from '../layout/nav'
 import type { AreaId } from '../layout/nav'
 import './pages.css'
 
 type Tile = { id: AreaId; count: number; unit: string }
 
-// Counts are 0 until each area is built; later steps fill them from the API.
-const TILES: Tile[] = [
+type Counts = { inbox: number; apps: number }
+
+// Areas from later build steps show 0 until they are built.
+const tilesFor = (counts: Counts): Tile[] => [
   { id: 'projects', count: 0, unit: 'active' },
   { id: 'tasks', count: 0, unit: 'due today' },
   { id: 'learning', count: 0, unit: 'items' },
-  { id: 'apps', count: 0, unit: 'saved' },
-  { id: 'inbox', count: 0, unit: 'to sort' },
+  { id: 'apps', count: counts.apps, unit: 'saved' },
+  { id: 'inbox', count: counts.inbox, unit: 'to sort' },
   { id: 'activity', count: 0, unit: 'day streak' },
 ]
 
@@ -52,7 +55,7 @@ function AreaTile({ tile, index }: { tile: Tile; index: number }) {
           <span className="tile__unit">{tile.unit}</span>
         </div>
         <span className="tile__line">{area.blurb}</span>
-        <span className="tile__soon">Arrives in step {area.step}</span>
+        {area.step > BUILT_STEP && <span className="tile__soon">Arrives in step {area.step}</span>}
       </Link>
     </li>
   )
@@ -61,6 +64,8 @@ function AreaTile({ tile, index }: { tile: Tile; index: number }) {
 export function OverviewPage() {
   const { user } = useAuth()
   const first = user?.display_name?.trim().split(/\s+/)[0]
+  const home = useHome()
+  const tiles = tilesFor({ inbox: home.data?.inbox_new ?? 0, apps: home.data?.apps_saved ?? 0 })
   return (
     <>
       <div className="page-head in">
@@ -78,7 +83,7 @@ export function OverviewPage() {
       </div>
 
       <ul className="tiles" aria-label="Areas">
-        {TILES.map((tile, i) => (
+        {tiles.map((tile, i) => (
           <AreaTile key={tile.id} tile={tile} index={i} />
         ))}
       </ul>

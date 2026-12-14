@@ -1,40 +1,53 @@
+import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { makeQueryClient } from './api/queryClient'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { WakeGate } from './components/WakeGate'
 import { AppShell } from './layout/AppShell'
+import { AppsPage } from './pages/AppsPage'
 import { ComingSoonPage } from './pages/ComingSoonPage'
+import { HomePage } from './pages/HomePage'
+import { InboxPage } from './pages/InboxPage'
 import { LoginPage } from './pages/LoginPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SignupPage } from './pages/SignupPage'
 import { ThemeProvider } from './theme/ThemeProvider'
 
-const LATER = ['home', 'inbox', 'apps', 'projects', 'tasks', 'learning', 'activity', 'search'] as const
+const LATER = ['projects', 'tasks', 'learning', 'activity', 'search'] as const
+
+const queryClient = makeQueryClient()
+const forgetCachedData = () => queryClient.clear()
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <WakeGate>
-        <BrowserRouter>
-          <AuthProvider>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/signup" element={<SignupPage />} />
-              <Route element={<RequireAuth />}>
-                <Route element={<AppShell />}>
-                  <Route path="/overview" element={<OverviewPage />} />
-                  {LATER.map((id) => (
-                    <Route key={id} path={`/${id}`} element={<ComingSoonPage area={id} />} />
-                  ))}
-                  <Route path="/settings" element={<SettingsPage />} />
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <WakeGate>
+          <BrowserRouter>
+            <AuthProvider onSignedOut={forgetCachedData}>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/signup" element={<SignupPage />} />
+                <Route element={<RequireAuth />}>
+                  <Route element={<AppShell />}>
+                    <Route path="/overview" element={<OverviewPage />} />
+                    <Route path="/home" element={<HomePage />} />
+                    <Route path="/inbox" element={<InboxPage />} />
+                    <Route path="/apps" element={<AppsPage />} />
+                    {LATER.map((id) => (
+                      <Route key={id} path={`/${id}`} element={<ComingSoonPage area={id} />} />
+                    ))}
+                    <Route path="/settings" element={<SettingsPage />} />
+                  </Route>
                 </Route>
-              </Route>
-              <Route path="*" element={<Navigate to="/overview" replace />} />
-            </Routes>
-          </AuthProvider>
-        </BrowserRouter>
-      </WakeGate>
-    </ThemeProvider>
+                <Route path="*" element={<Navigate to="/overview" replace />} />
+              </Routes>
+            </AuthProvider>
+          </BrowserRouter>
+        </WakeGate>
+      </ThemeProvider>
+    </QueryClientProvider>
   )
 }

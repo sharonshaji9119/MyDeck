@@ -20,7 +20,13 @@ type AuthApi = {
 
 const AuthContext = createContext<AuthApi | null>(null)
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+type Props = {
+  children: ReactNode
+  /** Called after logging out, e.g. to forget cached data. */
+  onSignedOut?: () => void
+}
+
+export function AuthProvider({ children, onSignedOut }: Props) {
   const { applyLook } = useTheme()
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [user, setUserState] = useState<Me | null>(null)
@@ -56,8 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUserState(null)
       setSignedOut(true)
       setStatus('anonymous')
+      onSignedOut?.()
     }
-  }, [])
+  }, [onSignedOut])
 
   useEffect(() => {
     void refresh()
