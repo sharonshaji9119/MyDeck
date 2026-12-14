@@ -26,3 +26,8 @@ mydeck-*.csv
 *.jks
 *.keystore
 local.properties
+# Personal working notes and helper files: kept on this computer only
+/docs/mockups/
+/docs/superpowers/
+/.claude/
+/skills-lock.json

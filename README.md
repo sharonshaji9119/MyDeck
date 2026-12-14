@@ -21,7 +21,7 @@ Files can be up to 20 MB each. MyDeck never stores passwords for other apps. See
 
 ## Run it on your computer
 
-You need Python 3.13 and Node 24. Open two terminals.
+You need Python 3.13 and Node 24. Open two terminals, both starting in the MyDeck folder.
 
 **Terminal 1, the API** (first time only: make the virtual environment, install, copy settings, create the database):
 
