@@ -29,6 +29,16 @@ class Project(OwnedModel):
     def __str__(self):
         return self.name
 
+    def progress_now(self) -> tuple[int, bool]:
+        """(percent, counted?) - ticked milestones and tasks out of all of them.
+
+        With nothing to count, the percent is the one you set by hand.
+        """
+        ticks = [m.done for m in self.milestones.all()] + [t.status == "done" for t in self.tasks.all()]
+        if not ticks:
+            return self.progress, False
+        return sum(ticks) * 100 // len(ticks), True  # 100 only when everything is ticked
+
 
 class Milestone(OwnedModel):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="milestones")

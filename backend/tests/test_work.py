@@ -125,3 +125,21 @@ def test_upcoming_reminders(api, alice):
     Task.objects.create(owner=alice, title="none")
     titles = [t["title"] for t in api.get("/api/tasks/", {"reminders": "upcoming"}).data]
     assert titles == ["just passed", "soon"]
+
+
+def test_progress_follows_ticked_milestones_and_tasks(api):
+    project = api.post("/api/projects/", {"name": "P", "progress": 35}, format="json").data
+    url = f"/api/projects/{project['id']}/"
+    assert (project["progress"], project["auto_progress"]) == (35, False)  # nothing to count yet
+    first = api.post("/api/milestones/", {"project": project["id"], "title": "a"}, format="json").data
+    api.post("/api/milestones/", {"project": project["id"], "title": "b"}, format="json")
+    assert api.get(url).data["progress"] == 0
+    api.patch(f"/api/milestones/{first['id']}/", {"done": True}, format="json")
+    assert api.get(url).data["progress"] == 50
+    task = api.post("/api/tasks/", {"title": "t", "project": project["id"]}, format="json").data
+    assert api.get(url).data["progress"] == 33
+    api.patch(f"/api/tasks/{task['id']}/", {"status": "done"}, format="json")
+    data = api.get(url).data
+    assert (data["progress"], data["auto_progress"], data["total_tasks"]) == (66, True, 1)
+    assert api.get("/api/home/").data["projects"][0]["progress"] == 66
+    assert api.get("/api/projects/").data[0]["progress"] == 66

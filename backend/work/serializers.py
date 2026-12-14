@@ -34,6 +34,11 @@ class ProjectSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 
+    def to_representation(self, project):
+        data = super().to_representation(project)
+        data["progress"], data["auto_progress"] = project.progress_now()
+        return data
+
     def validate_name(self, value):
         value = value.strip()
         if not value:

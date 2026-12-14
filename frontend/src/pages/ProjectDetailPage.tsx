@@ -45,6 +45,7 @@ function Milestones({ project }: { project: Project }) {
           {project.milestones.filter((m) => m.done).length} / {project.milestones.length} DONE
         </span>
       </div>
+      <p className="muted block__note">The big stages of the project, like “Login works”.</p>
       <ul className="mini-list">
         {project.milestones.map((m) => (
           <li key={m.id} className={`mini-list__row${m.done ? ' is-done' : ''}`}>
@@ -89,7 +90,8 @@ function ProjectTasks({ project }: { project: Project }) {
           + Add a task
         </button>
       </div>
-      {tasks.data?.length === 0 && <p className="muted block__note">No tasks yet. They also show on the Tasks page.</p>}
+      <p className="muted block__note">Single jobs to do. They can have a due date and also show on the Tasks page.</p>
+      {tasks.data?.length === 0 && <p className="muted block__note">No tasks yet.</p>}
       <ul className="mini-list">
         {tasks.data?.map((t) => (
           <li key={t.id} className={`mini-list__row${t.status === 'done' ? ' is-done' : ''}`}>
@@ -154,6 +156,11 @@ export function ProjectDetailPage() {
           </span>
         </div>
         <ProgressBar value={p.progress} label={`${p.name} progress`} />
+        <p className="muted block__note">
+          {p.auto_progress
+            ? 'Counted from the milestones and tasks you tick.'
+            : 'Add milestones or tasks and this fills as you tick them. Until then, set it in Edit project.'}
+        </p>
         {p.links.length > 0 && (
           <ul className="link-chips" aria-label="Links">
             {p.links.map((l) => (

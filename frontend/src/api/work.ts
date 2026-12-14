@@ -29,6 +29,8 @@ export type Project = {
   notes: string
   status: ProjectStatus
   progress: number
+  /** True when progress is counted from ticked milestones and tasks. */
+  auto_progress?: boolean
   tech: string
   links: ProjectLink[]
   milestones: Milestone[]

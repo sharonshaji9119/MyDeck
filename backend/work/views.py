@@ -18,7 +18,7 @@ class ProjectViewSet(OwnedViewSet):
     serializer_class = ProjectSerializer
 
     def get_queryset(self):
-        qs = super().get_queryset().prefetch_related("milestones").annotate(
+        qs = super().get_queryset().prefetch_related("milestones", "tasks").annotate(
             total_tasks=Count("tasks", distinct=True),
             open_tasks=Count("tasks", filter=~Q(tasks__status=Task.Status.DONE), distinct=True),
         )

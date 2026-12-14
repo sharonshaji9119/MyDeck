@@ -88,11 +88,12 @@ def home_summary(request):
             "projects": [
                 {
                     "id": p.id, "name": p.name, "description": p.description, "status": p.status,
-                    "progress": p.progress, "tech": p.tech, "updated_at": p.updated_at,
+                    "progress": p.progress_now()[0], "tech": p.tech, "updated_at": p.updated_at,
                     "open_tasks": p.open_tasks,
                 }
                 for p in projects.exclude(status=Project.Status.DONE)
                 .annotate(open_tasks=Count("tasks", filter=~Q(tasks__status=Task.Status.DONE)))
+                .prefetch_related("milestones", "tasks")
                 .order_by("-updated_at")[:5]
             ],
             "today_tasks": TaskSerializer(

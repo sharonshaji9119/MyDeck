@@ -16,7 +16,8 @@ export function ProjectForm({ project, onClose, onSaved, onDeleted }: Props) {
     name: project?.name ?? '',
     description: project?.description ?? '',
     status: project?.status ?? 'active',
-    progress: project?.progress ?? 0,
+    // Counted progress is worked out from the ticks, so it is not saved from here.
+    ...(project?.auto_progress ? {} : { progress: project?.progress ?? 0 }),
     tech: project?.tech ?? '',
     notes: project?.notes ?? '',
   }))
@@ -70,18 +71,25 @@ export function ProjectForm({ project, onClose, onSaved, onDeleted }: Props) {
               ))}
             </select>
           </label>
-          <label className="field">
-            Progress: {draft.progress}%
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={draft.progress}
-              onChange={(e) => set('progress', Number(e.target.value))}
-              className="range"
-            />
-          </label>
+          {project?.auto_progress ? (
+            <p className="field muted">
+              Progress: {project.progress}%
+              <span>Counted from the milestones and tasks you tick.</span>
+            </p>
+          ) : (
+            <label className="field">
+              Progress: {draft.progress ?? 0}%
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={draft.progress ?? 0}
+                onChange={(e) => set('progress', Number(e.target.value))}
+                className="range"
+              />
+            </label>
+          )}
         </div>
         <label className="field">
           Tech used
