@@ -354,3 +354,30 @@ h3 {
   width: 32px;
   height: 32px;
 }
+
+/* The "are you sure?" question takes its own line inside narrow rows and cards. */
+.mini-list__row,
+.task-row,
+.task-card__foot,
+.learn-card__top,
+.app-card__tools,
+.project-card__foot {
+  flex-wrap: wrap;
+}
+
+.task-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.project-card__delete,
+.project-card__foot .confirm {
+  position: relative;
+  z-index: 2;
+}
+
+.confirm {
+  max-width: 100%;
+}

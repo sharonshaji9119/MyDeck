@@ -75,6 +75,7 @@ export const saveTopic = ({ id, name }: { id?: number; name: string }) =>
   apiFetch<Topic>(id ? `/api/topics/${id}/` : '/api/topics/', { method: id ? 'PATCH' : 'POST', json: { name } })
 export const deleteTopic = (id: number) => apiFetch<null>(`/api/topics/${id}/`, { method: 'DELETE' })
 export const listTags = () => apiFetch<Tag[]>('/api/tags/')
+export const deleteTag = (id: number) => apiFetch<null>(`/api/tags/${id}/`, { method: 'DELETE' })
 
 export const useLearning = (filter: LearningFilter = {}) =>
   useQuery({ queryKey: ['learning', filter], queryFn: () => listLearning(filter) })
@@ -96,6 +97,7 @@ export const useSaveLearning = () => useLearningMutation(saveLearning)
 export const useDeleteLearning = () => useLearningMutation(deleteLearning)
 export const useSaveTopic = () => useLearningMutation(saveTopic)
 export const useDeleteTopic = () => useLearningMutation(deleteTopic)
+export const useDeleteTag = () => useLearningMutation(deleteTag)
 
 /** Answering a card doesn't refresh the list mid-review; the page refreshes when you finish. */
 export const useAnswerCard = () => useMutation({ mutationFn: answerCard })

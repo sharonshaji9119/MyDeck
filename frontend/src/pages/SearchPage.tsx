@@ -80,7 +80,7 @@ export function SearchPage() {
         <label className="sr-only" htmlFor="search-page-q">
           Search everything
         </label>
-        <input id="search-page-q" className="input" type="search" placeholder="Try “django”, “invoice” or a word from a PDF" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+        <input autoComplete="off" id="search-page-q" className="input" type="search" placeholder="Try “django”, “invoice” or a word from a PDF" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
         <button type="submit" className="btn btn--primary">
           <Icon name="search" size={16} /> Search
         </button>

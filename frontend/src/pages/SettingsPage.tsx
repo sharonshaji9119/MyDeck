@@ -92,7 +92,7 @@ export function SettingsPage() {
         <form className="panel__form" onSubmit={saveName}>
           <label className="field">
             Display name
-            <input
+            <input autoComplete="off"
               className="input"
               value={name}
               maxLength={80}

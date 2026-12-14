@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { errorMessage } from '../api/client'
-import { LEARNING_KINDS, fileSize, useDeleteTopic, useDueCards, useLearning, useSaveTopic, useTags, useTopics } from '../api/learning'
+import { LEARNING_KINDS, fileSize, useDeleteLearning, useDeleteTag, useDeleteTopic, useDueCards, useLearning, useSaveTopic, useTags, useTopics } from '../api/learning'
 import type { LearningItem, LearningKind, Topic } from '../api/learning'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { Flashcards } from '../components/Flashcards'
@@ -12,6 +12,7 @@ import './pages.css'
 import './step2.css'
 import './work.css'
 import './learning.css'
+import { DeleteButton } from '../components/DeleteButton'
 
 type TopicPick = number | 'none' | undefined
 
@@ -38,7 +39,7 @@ function TopicNameForm({ topic, onDone }: { topic?: Topic; onDone: (saved?: Topi
       <label className="sr-only" htmlFor="topic-name">
         Topic name
       </label>
-      <input
+      <input autoComplete="off"
         id="topic-name"
         className="input"
         placeholder="Topic, e.g. Django"
@@ -63,6 +64,7 @@ function TopicNameForm({ topic, onDone }: { topic?: Topic; onDone: (saved?: Topi
 }
 
 function ItemCard({ item, index, onEdit, onTag }: { item: LearningItem; index: number; onEdit: () => void; onTag: (tag: string) => void }) {
+  const remove = useDeleteLearning()
   const isImage = item.file_type.startsWith('image/')
   const picture = isImage ? item.file_url : item.preview_image
   return (
@@ -93,6 +95,11 @@ function ItemCard({ item, index, onEdit, onTag }: { item: LearningItem; index: n
         <button type="button" className="icon-btn icon-btn--small learn-card__edit" aria-label={`Edit “${item.title}”`} onClick={onEdit}>
           <Icon name="edit" size={14} />
         </button>
+        <DeleteButton
+          name={item.title}
+          question={item.file_url ? `Delete “${item.title}” and its file?` : `Delete “${item.title}”?`}
+          remove={() => remove.mutateAsync(item.id)}
+        />
       </div>
       <h3 className="learn-card__title">
         {item.url ? (
@@ -145,6 +152,8 @@ export function LearningPage() {
   const due = useDueCards()
   const items = useLearning({ topic, kind, tag, q: q || undefined })
   const removeTopic = useDeleteTopic()
+  const removeTag = useDeleteTag()
+  const currentTag = tags.data?.find((t) => t.name === tag)
   const current = typeof topic === 'number' ? topics.data?.find((t) => t.id === topic) : undefined
   const dueCount = due.data?.length ?? 0
   const filtered = topic !== undefined || kind || tag || q
@@ -202,11 +211,21 @@ export function LearningPage() {
           <label className="sr-only" htmlFor="learn-q">
             Find in Learning
           </label>
-          <input id="learn-q" className="input" type="search" placeholder="Find in Learning…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input autoComplete="off" id="learn-q" className="input" type="search" placeholder="Find in Learning…" value={query} onChange={(e) => setQuery(e.target.value)} />
           {tag && (
             <button type="button" className="pill is-on" aria-label={`Stop filtering by #${tag}`} onClick={() => setTag(undefined)}>
               #{tag} <Icon name="close" size={12} />
             </button>
+          )}
+          {currentTag && (
+            <ConfirmButton
+              className="link-btn"
+              question={`Delete the tag #${currentTag.name}? Its items stay.`}
+              confirmLabel="Delete tag"
+              onConfirm={() => removeTag.mutate(currentTag.id, { onSuccess: () => setTag(undefined) })}
+            >
+              Delete tag
+            </ConfirmButton>
           )}
           {!tag &&
             tags.data?.slice(0, 12).map((t) => (

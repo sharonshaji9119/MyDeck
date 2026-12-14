@@ -36,6 +36,10 @@ export const startTimer = (project: number) => apiFetch<TimeEntry>('/api/time/st
 export const stopTimer = () => apiFetch<null>('/api/time/stop/', { method: 'POST' })
 
 export const useRunningTimer = () => useQuery({ queryKey: ['timer'], queryFn: getRunning })
+export const listTimeEntries = (project: number) => apiFetch<TimeEntry[]>(`/api/time/?project=${project}`)
+export const deleteTimeEntry = (id: number) => apiFetch<null>(`/api/time/${id}/`, { method: 'DELETE' })
+export const useTimeEntries = (project: number) =>
+  useQuery({ queryKey: ['timer', 'entries', project], queryFn: () => listTimeEntries(project) })
 
 function useTimerMutation<A, R>(fn: (arg: A) => Promise<R>) {
   const client = useQueryClient()
@@ -50,6 +54,7 @@ function useTimerMutation<A, R>(fn: (arg: A) => Promise<R>) {
 
 export const useStartTimer = () => useTimerMutation(startTimer)
 export const useStopTimer = () => useTimerMutation(() => stopTimer())
+export const useDeleteTimeEntry = () => useTimerMutation(deleteTimeEntry)
 
 /** "1h 25m", "40m", "0m" */
 export function minutesLabel(minutes: number): string {

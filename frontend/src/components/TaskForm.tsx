@@ -64,7 +64,7 @@ export function TaskForm({ task, defaults = {}, onClose }: Props) {
       <form className="app-form" onSubmit={onSubmit} noValidate>
         <label className="field">
           What needs doing?
-          <input className="input" value={draft.title} onChange={(e) => set('title', e.target.value)} maxLength={200} data-autofocus />
+          <input autoComplete="off" className="input" value={draft.title} onChange={(e) => set('title', e.target.value)} maxLength={200} data-autofocus />
         </label>
 
         <div className="form-row">
@@ -148,7 +148,7 @@ export function TaskForm({ task, defaults = {}, onClose }: Props) {
 
         <label className="field">
           Notes
-          <textarea className="input" rows={4} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
+          <textarea autoComplete="off" className="input" rows={4} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
         </label>
 
         {error && (

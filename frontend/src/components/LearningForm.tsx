@@ -104,13 +104,13 @@ export function LearningForm({ item, defaultTopic = null, onClose }: Props) {
 
         <label className="field">
           {kind === 'word' ? 'Word' : kind === 'concept' ? 'Concept' : 'Title'}
-          <input className="input" value={draft.title} onChange={(e) => set('title', e.target.value)} maxLength={200} data-autofocus />
+          <input autoComplete="off" className="input" value={draft.title} onChange={(e) => set('title', e.target.value)} maxLength={200} data-autofocus />
         </label>
 
         {(NEEDS_LINK.includes(kind) || kind === 'note' || kind === 'code') && (
           <label className="field">
             {NEEDS_LINK.includes(kind) ? 'Link' : 'Link (optional)'}
-            <input
+            <input autoComplete="off"
               className="input"
               inputMode="url"
               placeholder={kind === 'video' ? 'youtube.com/watch?v=…' : 'realpython.com/…'}
@@ -123,13 +123,13 @@ export function LearningForm({ item, defaultTopic = null, onClose }: Props) {
         {kind === 'code' && (
           <label className="field">
             Language
-            <input className="input" placeholder="Python" value={draft.language} onChange={(e) => set('language', e.target.value)} maxLength={40} />
+            <input autoComplete="off" className="input" placeholder="Python" value={draft.language} onChange={(e) => set('language', e.target.value)} maxLength={40} />
           </label>
         )}
 
         <label className="field">
           {BODY_LABEL[kind]}
-          <textarea
+          <textarea autoComplete="off"
             className={`input${kind === 'code' ? ' input--code' : ''}`}
             rows={kind === 'code' ? 10 : 5}
             spellCheck={kind !== 'code'}
@@ -145,17 +145,21 @@ export function LearningForm({ item, defaultTopic = null, onClose }: Props) {
               <Icon name="upload" size={18} />
               <span className="capture__file-name">{upload ? upload.name : item?.file_name}</span>
               <span className="muted">{fileSize(upload ? upload.size : (item?.file_size ?? 0))}</span>
-              <button
-                type="button"
-                className="icon-btn icon-btn--small"
-                aria-label="Remove the file"
-                onClick={() => {
-                  setUpload(null)
-                  if (item?.file_url) setRemoveFile(true)
-                }}
-              >
-                <Icon name="close" size={13} />
-              </button>
+              {upload ? (
+                // Picked just now and not saved yet: nothing to lose.
+                <button type="button" className="icon-btn icon-btn--small" aria-label="Remove the file" onClick={() => setUpload(null)}>
+                  <Icon name="close" size={13} />
+                </button>
+              ) : (
+                <ConfirmButton
+                  className="icon-btn icon-btn--small"
+                  ariaLabel="Remove the file"
+                  question="Delete this file? It goes when you press Save."
+                  onConfirm={() => setRemoveFile(true)}
+                >
+                  <Icon name="trash" size={13} />
+                </ConfirmButton>
+              )}
             </div>
           ) : (
             <button type="button" className="btn" onClick={() => fileRef.current?.click()}>
@@ -179,7 +183,7 @@ export function LearningForm({ item, defaultTopic = null, onClose }: Props) {
           </label>
           <label className="field">
             Tags
-            <input className="input" placeholder="django, database" value={tags} onChange={(e) => setTags(e.target.value)} />
+            <input autoComplete="off" className="input" placeholder="django, database" value={tags} onChange={(e) => setTags(e.target.value)} />
           </label>
         </div>
 

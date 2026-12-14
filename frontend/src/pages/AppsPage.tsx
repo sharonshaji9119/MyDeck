@@ -36,7 +36,7 @@ function FolderNameForm({ folder, onDone }: { folder?: Folder; onDone: (saved?: 
       <label className="sr-only" htmlFor="folder-name">
         Folder name
       </label>
-      <input
+      <input autoComplete="off"
         id="folder-name"
         className="input"
         placeholder="Folder name, e.g. AI tools"

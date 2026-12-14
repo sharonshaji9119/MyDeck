@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { anonymousSession, authenticatedSession, config, me, mockFetch } from '../test/fetchMock'
@@ -185,5 +185,27 @@ describe('password helpers', () => {
     })
     renderWithProviders(all, '/account/password/reset/key/old')
     expect(await screen.findByRole('alert')).toHaveTextContent(/expired or was already used/i)
+  })
+})
+
+describe('a password the browser filled in', () => {
+  it('stays hidden until it is cleared and typed by hand', async () => {
+    mockFetch({ 'GET /_allauth/browser/v1/auth/session': anonymousSession, 'GET /_allauth/browser/v1/config': config() })
+    renderWithProviders(routes, '/login')
+    const box = await screen.findByLabelText(/^password/i)
+    expect(box).toHaveAttribute('autocomplete', 'current-password')
+    // Autofill changes the value without any typing.
+    fireEvent.change(box, { target: { value: 'saved-by-the-browser' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(box).toHaveAttribute('type', 'password')
+    expect(screen.getByRole('status')).toHaveTextContent(/keeps it hidden/i)
+    // Adding a letter doesn't unlock the filled-in part.
+    await userEvent.type(box, 'x')
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(box).toHaveAttribute('type', 'password')
+    await userEvent.clear(box)
+    await userEvent.type(box, 'typed-by-me')
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(box).toHaveAttribute('type', 'text')
   })
 })

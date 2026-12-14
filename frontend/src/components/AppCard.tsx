@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
-import { useOpenApp, useSaveApp } from '../api/apps'
+import { useDeleteApp, useOpenApp, useSaveApp } from '../api/apps'
 import type { App } from '../api/apps'
 import { initials } from '../lib/format'
+import { DeleteButton } from './DeleteButton'
 import { Icon } from './Icon'
 
 type Props = { app: App; index: number; onEdit?: (app: App) => void; compact?: boolean }
@@ -10,6 +11,7 @@ type Props = { app: App; index: number; onEdit?: (app: App) => void; compact?: b
 export function AppCard({ app, index, onEdit, compact = false }: Props) {
   const open = useOpenApp()
   const save = useSaveApp()
+  const remove = useDeleteApp()
   const href = app.url || app.download_url
   const times = `Opened ${app.open_count}×`
 
@@ -59,6 +61,7 @@ export function AppCard({ app, index, onEdit, compact = false }: Props) {
               <Icon name="edit" size={16} />
             </button>
           )}
+          <DeleteButton name={app.name} question={`Delete ${app.name}?`} remove={() => remove.mutateAsync(app.id)} />
         </div>
       )}
     </li>

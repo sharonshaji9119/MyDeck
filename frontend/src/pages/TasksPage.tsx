@@ -5,7 +5,7 @@ import { PRIORITY, TASK_ORDER, TASK_STATUS, useSaveTask, useTasks } from '../api
 import type { Task, TaskDraft, TaskFilter, TaskStatus } from '../api/work'
 import { Icon } from '../components/Icon'
 import type { IconName } from '../components/Icon'
-import { DoneBox, DueLine, TaskCard } from '../components/TaskBits'
+import { DeleteTask, DoneBox, DueLine, TaskCard } from '../components/TaskBits'
 import { TaskForm } from '../components/TaskForm'
 import { addDays, isoDate } from '../lib/format'
 import './pages.css'
@@ -88,6 +88,7 @@ function List({ tasks, onOpen }: { tasks: Task[]; onOpen: (t: Task) => void }) {
           <span className={`prio prio--${t.priority}`}>{PRIORITY[t.priority]}</span>
           <span className="task-row__col muted">{TASK_STATUS[t.status]}</span>
           <DueLine task={t} />
+          <DeleteTask task={t} />
         </li>
       ))}
     </ul>

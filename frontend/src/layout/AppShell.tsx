@@ -161,7 +161,7 @@ function Shell() {
             <label className="sr-only" htmlFor="global-search">
               Search everything
             </label>
-            <input
+            <input autoComplete="off"
               id="global-search"
               type="search"
               placeholder="Search everything…"

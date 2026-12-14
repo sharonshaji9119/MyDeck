@@ -208,7 +208,7 @@ export function CapturePanel({ initialKind, prefill, onClose, onSaved }: Props) 
 
         <label className="field">
           {kind === 'link' ? 'Note (optional)' : 'Your note'}
-          <textarea
+          <textarea autoComplete="off"
             className="input capture__text"
             rows={kind === 'link' ? 3 : 6}
             placeholder="Type a thought, paste a link, anything…"

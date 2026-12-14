@@ -1,7 +1,8 @@
 import type { CSSProperties, DragEvent } from 'react'
-import { PRIORITY, TASK_ORDER, TASK_STATUS, useSaveTask } from '../api/work'
+import { PRIORITY, TASK_ORDER, TASK_STATUS, useDeleteTask, useSaveTask } from '../api/work'
 import type { Task } from '../api/work'
 import { dueLabel, isPast } from '../lib/format'
+import { DeleteButton } from './DeleteButton'
 import { Icon } from './Icon'
 
 /** The "Due" line: date, time, overdue warning and repeat mark. */
@@ -36,6 +37,12 @@ export function DoneBox({ task }: { task: Task }) {
       {done && <Icon name="check" size={14} stroke={3} />}
     </button>
   )
+}
+
+/** The bin on a task, wherever it is listed. */
+export function DeleteTask({ task }: { task: Task }) {
+  const remove = useDeleteTask()
+  return <DeleteButton name={task.title} question={`Delete “${task.title}”?`} remove={() => remove.mutateAsync(task.id)} />
 }
 
 /** One card on the board. Drag it, or use its arrow to move it one column on. */
@@ -77,7 +84,10 @@ export function TaskCard({ task, index, onOpen }: { task: Task; index: number; o
       <button type="button" className="task-card__title" onClick={() => onOpen(task)}>
         {task.title}
       </button>
-      <DueLine task={task} />
+      <div className="task-card__foot">
+        <DueLine task={task} />
+        <DeleteTask task={task} />
+      </div>
     </article>
   )
 }

@@ -71,3 +71,39 @@ describe('Projects', () => {
     expect(await screen.findByText(/this project is gone/i)).toBeInTheDocument()
   })
 })
+
+describe('deleting always asks first', () => {
+  const extra: Routes = {
+    'DELETE /api/milestones/1/': { status: 204 },
+    'DELETE /api/tasks/1/': { status: 204 },
+    'GET /api/time/': { body: [{ id: 9, project: 4, project_name: 'MyDeck', started_at: '2026-12-14T08:00:00Z', ended_at: '2026-12-14T08:30:00Z', note: '', seconds: 1800 }] },
+    'DELETE /api/time/9/': { status: 204 },
+    'DELETE /api/projects/4/': { status: 204 },
+  }
+  const deletes = (calls: { method: string; url: string }[]) => calls.filter((c) => c.method === 'DELETE').map((c) => c.url)
+
+  async function askThen(name: RegExp) {
+    await userEvent.click(await screen.findByRole('button', { name }))
+    return screen.getByRole('button', { name: 'Yes, delete' })
+  }
+
+  it('a milestone, and Cancel keeps it', async () => {
+    const { calls } = setup('/projects/4', extra)
+    await askThen(/delete “login works”/i)
+    expect(screen.getByText(/delete the milestone “login works”\?/i)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(deletes(calls)).toEqual([])
+    await userEvent.click(await askThen(/delete “login works”/i))
+    await waitFor(() => expect(deletes(calls)).toEqual(['/api/milestones/1/']))
+  })
+
+  it('tracked time and the project itself', async () => {
+    const { calls } = setup('/projects/4', extra)
+    expect(await screen.findByText('30m')).toBeInTheDocument()
+    await userEvent.click(await askThen(/delete “time on/i))
+    await waitFor(() => expect(deletes(calls)).toEqual(['/api/time/9/']))
+    await userEvent.click(screen.getByRole('button', { name: /^delete$/i }))
+    expect(screen.getByText(/its milestones and tracked time go too/i)).toBeInTheDocument()
+    expect(deletes(calls)).toHaveLength(1)
+  })
+})

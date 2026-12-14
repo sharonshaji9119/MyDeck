@@ -82,7 +82,7 @@ export function AppForm({ app, folders, defaultFolder = null, onClose }: Props) 
 
         <label className="field">
           Name
-          <input className="input" value={draft.name} onChange={(e) => set('name', e.target.value)} data-autofocus maxLength={100} />
+          <input autoComplete="off" className="input" value={draft.name} onChange={(e) => set('name', e.target.value)} data-autofocus maxLength={100} />
         </label>
 
         <label className="field">
@@ -128,12 +128,12 @@ export function AppForm({ app, folders, defaultFolder = null, onClose }: Props) 
 
         <label className="field">
           What I use it for
-          <input className="input" value={draft.usage} onChange={(e) => set('usage', e.target.value)} maxLength={200} />
+          <input autoComplete="off" className="input" value={draft.usage} onChange={(e) => set('usage', e.target.value)} maxLength={200} />
         </label>
 
         <label className="field">
           Note
-          <textarea className="input" rows={4} value={draft.note} onChange={(e) => set('note', e.target.value)} />
+          <textarea autoComplete="off" className="input" rows={4} value={draft.note} onChange={(e) => set('note', e.target.value)} />
           <span className="field__hint">Plans, tips, which account you use. Never put passwords here.</span>
         </label>
 

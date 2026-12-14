@@ -54,11 +54,11 @@ export function ProjectForm({ project, onClose, onSaved, onDeleted }: Props) {
       <form className="app-form" onSubmit={onSubmit} noValidate>
         <label className="field">
           Name
-          <input className="input" value={draft.name} onChange={(e) => set('name', e.target.value)} maxLength={100} data-autofocus />
+          <input autoComplete="off" className="input" value={draft.name} onChange={(e) => set('name', e.target.value)} maxLength={100} data-autofocus />
         </label>
         <label className="field">
           One line about it
-          <input className="input" value={draft.description} onChange={(e) => set('description', e.target.value)} maxLength={300} />
+          <input autoComplete="off" className="input" value={draft.description} onChange={(e) => set('description', e.target.value)} maxLength={300} />
         </label>
         <div className="form-row">
           <label className="field">
@@ -93,21 +93,21 @@ export function ProjectForm({ project, onClose, onSaved, onDeleted }: Props) {
         </div>
         <label className="field">
           Tech used
-          <input className="input" placeholder="React, Django, PostgreSQL" value={draft.tech} onChange={(e) => set('tech', e.target.value)} maxLength={200} />
+          <input autoComplete="off" className="input" placeholder="React, Django, PostgreSQL" value={draft.tech} onChange={(e) => set('tech', e.target.value)} maxLength={200} />
         </label>
 
         <fieldset className="choice">
           <legend>Links (GitHub, live site, docs…)</legend>
           {links.map((link, i) => (
             <div key={i} className="link-row">
-              <input
+              <input autoComplete="off"
                 className="input"
                 aria-label={`Link ${i + 1} name`}
                 placeholder="Name, e.g. GitHub"
                 value={link.label}
                 onChange={(e) => setLink(i, { label: e.target.value })}
               />
-              <input
+              <input autoComplete="off"
                 className="input"
                 aria-label={`Link ${i + 1} address`}
                 placeholder="github.com/you/project"
@@ -115,9 +115,20 @@ export function ProjectForm({ project, onClose, onSaved, onDeleted }: Props) {
                 value={link.url}
                 onChange={(e) => setLink(i, { url: e.target.value })}
               />
-              <button type="button" className="icon-btn" aria-label={`Remove link ${i + 1}`} onClick={() => setLinks((all) => all.filter((_, j) => j !== i))}>
-                <Icon name="close" size={14} />
-              </button>
+              {link.url.trim() ? (
+                <ConfirmButton
+                  className="icon-btn"
+                  ariaLabel={`Remove link ${i + 1}`}
+                  question="Delete this link?"
+                  onConfirm={() => setLinks((all) => all.filter((_, j) => j !== i))}
+                >
+                  <Icon name="close" size={14} />
+                </ConfirmButton>
+              ) : (
+                <button type="button" className="icon-btn" aria-label={`Remove link ${i + 1}`} onClick={() => setLinks((all) => all.filter((_, j) => j !== i))}>
+                  <Icon name="close" size={14} />
+                </button>
+              )}
             </div>
           ))}
           <button type="button" className="link-btn" onClick={() => setLinks((all) => [...all, { label: '', url: '' }])}>
@@ -127,7 +138,7 @@ export function ProjectForm({ project, onClose, onSaved, onDeleted }: Props) {
 
         <label className="field">
           Notes
-          <textarea className="input" rows={4} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
+          <textarea autoComplete="off" className="input" rows={4} value={draft.notes} onChange={(e) => set('notes', e.target.value)} />
         </label>
 
         {error && (

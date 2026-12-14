@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { errorMessage } from '../api/client'
-import { PROJECT_STATUS, useProjects } from '../api/work'
+import { PROJECT_STATUS, useProjects, useDeleteProject } from '../api/work'
 import type { Project, ProjectStatus } from '../api/work'
 import { Icon } from '../components/Icon'
 import { ProjectForm } from '../components/ProjectForm'
@@ -10,6 +10,7 @@ import { initials, timeAgo } from '../lib/format'
 import './pages.css'
 import './step2.css'
 import './work.css'
+import { DeleteButton } from '../components/DeleteButton'
 
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   return (
@@ -27,6 +28,7 @@ export function StatusChip({ status }: { status: ProjectStatus }) {
 }
 
 function ProjectCard({ project, index }: { project: Project; index: number }) {
+  const remove = useDeleteProject()
   const doneMilestones = project.milestones.filter((m) => m.done).length
   return (
     <li className="project-card lift in" style={{ '--delay': `${Math.min(index, 8) * 0.05}s` } as CSSProperties}>
@@ -59,6 +61,12 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
           </span>
         )}
         <span className="label">{timeAgo(project.updated_at)}</span>
+        <DeleteButton
+          className="project-card__delete"
+          name={project.name}
+          question={`Delete “${project.name}”? Its tasks stay.`}
+          remove={() => remove.mutateAsync(project.id)}
+        />
       </div>
     </li>
   )

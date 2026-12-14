@@ -11,7 +11,8 @@ const SHELL = `mydeck-shell-${VERSION}`
 const DATA = 'mydeck-data'
 const SHARE = 'mydeck-share'
 const SHELL_FILES = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png']
-const NO_CACHE = ['/api/activity/export/', '/api/health/']
+// Never kept on the device: downloads of everything, and anything about passwords.
+const NO_CACHE = ['/api/activity/export/', '/api/health/', '/api/backup/', '/_allauth/browser/v1/auth/password']
 const MAX_CACHED_FILE = 8 * 1024 * 1024
 
 self.addEventListener('install', (event) => {
@@ -34,7 +35,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   // Logging out forgets the offline copy of your data.
-  if (event.data === 'clear-data') event.waitUntil(caches.delete(DATA))
+  if (event.data === 'clear-data') event.waitUntil(Promise.all([caches.delete(DATA), caches.delete(SHARE)]))
 })
 
 const offlineJson = () =>

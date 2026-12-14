@@ -2,18 +2,21 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, errorMessage } from '../api/client'
-import { useDeleteMilestone, useProject, useSaveMilestone, useTasks } from '../api/work'
+import { minutesLabel, useDeleteTimeEntry, useTimeEntries } from '../api/activity'
+import { useDeleteMilestone, useDeleteProject, useProject, useSaveMilestone, useTasks } from '../api/work'
 import type { Milestone, Project, Task } from '../api/work'
 import { Icon } from '../components/Icon'
 import { ProjectForm } from '../components/ProjectForm'
 import { ProjectTimer } from '../components/ProjectTimer'
-import { DoneBox, DueLine } from '../components/TaskBits'
+import { DeleteTask, DoneBox, DueLine } from '../components/TaskBits'
 import { TaskForm } from '../components/TaskForm'
 import { hostOf } from '../lib/format'
 import { ProgressBar, StatusChip } from './ProjectsPage'
 import './pages.css'
 import './step2.css'
 import './work.css'
+import { ConfirmButton } from '../components/ConfirmButton'
+import { DeleteButton } from '../components/DeleteButton'
 
 function Milestones({ project }: { project: Project }) {
   const [title, setTitle] = useState('')
@@ -53,9 +56,7 @@ function Milestones({ project }: { project: Project }) {
               {m.done && <Icon name="check" size={14} stroke={3} />}
             </button>
             <span className="mini-list__text">{m.title}</span>
-            <button type="button" className="icon-btn icon-btn--small" aria-label={`Remove “${m.title}”`} onClick={() => remove.mutate(m.id)}>
-              <Icon name="close" size={13} />
-            </button>
+            <DeleteButton name={m.title} question={`Delete the milestone “${m.title}”?`} remove={() => remove.mutateAsync(m.id)} />
           </li>
         ))}
       </ul>
@@ -63,7 +64,7 @@ function Milestones({ project }: { project: Project }) {
         <label className="sr-only" htmlFor="ms-new">
           New milestone
         </label>
-        <input id="ms-new" className="input" placeholder="Add a milestone, e.g. Login works" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+        <input autoComplete="off" id="ms-new" className="input" placeholder="Add a milestone, e.g. Login works" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
         <button type="submit" className="btn" disabled={save.isPending}>
           Add
         </button>
@@ -73,6 +74,35 @@ function Milestones({ project }: { project: Project }) {
           {error}
         </p>
       )}
+    </section>
+  )
+}
+
+/** Time the timer has saved on this project. Each entry can be deleted. */
+function TimeLog({ projectId }: { projectId: number }) {
+  const entries = useTimeEntries(projectId)
+  const remove = useDeleteTimeEntry()
+  if (!entries.data?.length) return null
+  return (
+    <section className="card block" aria-labelledby="time-h">
+      <div className="block__head">
+        <h2 id="time-h" className="block__title">
+          Time logged
+        </h2>
+      </div>
+      <ul className="mini-list">
+        {entries.data.map((e) => {
+          const day = new Date(e.started_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+          const spent = e.ended_at ? minutesLabel(Math.round(e.seconds / 60)) : 'Running now'
+          return (
+            <li key={e.id} className="mini-list__row">
+              <span className="mini-list__text">{day}</span>
+              <span className="muted">{spent}</span>
+              <DeleteButton name={`time on ${day}`} question="Delete this time entry?" remove={() => remove.mutateAsync(e.id)} />
+            </li>
+          )
+        })}
+      </ul>
     </section>
   )
 }
@@ -100,6 +130,7 @@ function ProjectTasks({ project }: { project: Project }) {
               {t.title}
             </button>
             <DueLine task={t} />
+            <DeleteTask task={t} />
           </li>
         ))}
       </ul>
@@ -113,6 +144,7 @@ export function ProjectDetailPage() {
   const navigate = useNavigate()
   const project = useProject(Number(id))
   const [editing, setEditing] = useState(false)
+  const removeProject = useDeleteProject()
 
   if (project.isPending) return <p className="muted">Loading the project…</p>
   if (project.isError) {
@@ -144,6 +176,13 @@ export function ProjectDetailPage() {
           <button type="button" className="btn" onClick={() => setEditing(true)}>
             <Icon name="edit" size={16} /> Edit project
           </button>
+          <ConfirmButton
+            className="btn"
+            question="Delete this project? Its milestones and tracked time go too. Its tasks stay."
+            onConfirm={() => removeProject.mutate(p.id, { onSuccess: () => navigate('/projects') })}
+          >
+            <Icon name="trash" size={16} /> Delete
+          </ConfirmButton>
         </div>
       </div>
 
@@ -181,6 +220,7 @@ export function ProjectDetailPage() {
         </div>
         <div className="row__narrow">
           <Milestones project={p} />
+          <TimeLog projectId={p.id} />
         </div>
       </div>
 
