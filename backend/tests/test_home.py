@@ -102,9 +102,10 @@ def test_summary_tasks_and_projects(api, alice, bob):
 def test_learning_counts(api, alice):
     from learning.models import LearningItem
 
-    LearningItem.objects.create(owner=alice, title="new card", flashcard=True)
+    at(NOW, lambda: LearningItem.objects.create(owner=alice, title="new card", flashcard=True))
     LearningItem.objects.create(owner=alice, title="later", flashcard=True, next_review="2026-12-30")
     LearningItem.objects.create(owner=alice, title="note")
     data = at(NOW, lambda: api.get(URL).data)
     assert data["learning_items"] == 3
     assert data["cards_due"] == 1
+    assert data["learning_streak"] == 1

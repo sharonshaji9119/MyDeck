@@ -27,6 +27,7 @@ export type HomeSummary = {
   tasks_done_this_week: number
   active_projects: number
   learning_items: number
+  learning_streak: number
   cards_due: number
   projects: HomeProject[]
   today_tasks: Task[]

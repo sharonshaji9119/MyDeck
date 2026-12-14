@@ -27,7 +27,7 @@ export const AREAS: Record<AreaId, Area> = {
 }
 
 /** The newest build step that is finished. Areas from later steps show a chip. */
-export const BUILT_STEP = 4
+export const BUILT_STEP = 5
 
 export const MENU: AreaId[] = ['overview', 'home', 'inbox', 'apps', 'projects', 'tasks', 'learning', 'activity']
 

@@ -28,6 +28,18 @@ function Shell() {
   const area = areaForPath(location.pathname)
   const name = user?.display_name || user?.email || 'You'
 
+  // Ctrl+K (or Cmd+K) jumps to the search box from anywhere.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        document.getElementById('global-search')?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   // Close the phone menu whenever the page changes.
   useEffect(() => setMenuOpen(false), [location.pathname])
 
@@ -107,6 +119,9 @@ function Shell() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
+            <kbd className="shell__kbd" aria-hidden="true">
+              Ctrl K
+            </kbd>
           </form>
           <button type="button" className="btn btn--primary shell__capture" onClick={() => capture.open()} aria-label="Capture" title="Quick capture (Alt+N)">
             <Icon name="plus" size={16} stroke={2.2} />

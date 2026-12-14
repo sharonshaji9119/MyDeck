@@ -5,8 +5,8 @@ import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth } from './auth/RequireAuth'
 import { WakeGate } from './components/WakeGate'
 import { AppShell } from './layout/AppShell'
+import { ActivityPage } from './pages/ActivityPage'
 import { AppsPage } from './pages/AppsPage'
-import { ComingSoonPage } from './pages/ComingSoonPage'
 import { HomePage } from './pages/HomePage'
 import { InboxPage } from './pages/InboxPage'
 import { LearningPage } from './pages/LearningPage'
@@ -16,10 +16,9 @@ import { ProjectDetailPage } from './pages/ProjectDetailPage'
 import { ProjectsPage } from './pages/ProjectsPage'
 import { TasksPage } from './pages/TasksPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { SearchPage } from './pages/SearchPage'
 import { SignupPage } from './pages/SignupPage'
 import { ThemeProvider } from './theme/ThemeProvider'
-
-const LATER = ['activity', 'search'] as const
 
 const queryClient = makeQueryClient()
 const forgetCachedData = () => queryClient.clear()
@@ -44,9 +43,8 @@ export default function App() {
                     <Route path="/projects/:id" element={<ProjectDetailPage />} />
                     <Route path="/tasks" element={<TasksPage />} />
                     <Route path="/learning" element={<LearningPage />} />
-                    {LATER.map((id) => (
-                      <Route key={id} path={`/${id}`} element={<ComingSoonPage area={id} />} />
-                    ))}
+                    <Route path="/activity" element={<ActivityPage />} />
+                    <Route path="/search" element={<SearchPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                   </Route>
                 </Route>

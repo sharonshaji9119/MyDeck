@@ -6,7 +6,6 @@ import { Route, renderWithProviders } from '../test/renderApp'
 import { RequireAuth } from '../auth/RequireAuth'
 import { OverviewPage } from '../pages/OverviewPage'
 import { SettingsPage } from '../pages/SettingsPage'
-import { ComingSoonPage } from '../pages/ComingSoonPage'
 import { AppShell } from './AppShell'
 
 const routes = (
@@ -16,8 +15,8 @@ const routes = (
       <Route element={<AppShell />}>
         <Route path="/overview" element={<OverviewPage />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/tasks" element={<ComingSoonPage area="tasks" />} />
-        <Route path="/search" element={<ComingSoonPage area="search" />} />
+        <Route path="/tasks" element={<p>tasks page</p>} />
+        <Route path="/search" element={<p>search page</p>} />
       </Route>
     </Route>
   </>
@@ -56,6 +55,14 @@ describe('AppShell', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/search?q=django')
   })
 
+  it('Ctrl+K jumps to the search box', async () => {
+    loggedIn()
+    renderWithProviders(routes, '/overview')
+    const box = await screen.findByRole('searchbox')
+    await userEvent.keyboard('{Control>}k{/Control}')
+    expect(box).toHaveFocus()
+  })
+
   it('log out returns to login', async () => {
     document.cookie = 'csrftoken=t'
     loggedIn({ 'DELETE /_allauth/browser/v1/auth/session': { status: 401, body: {} } })
@@ -73,15 +80,6 @@ describe('OverviewPage', () => {
     const tiles = await screen.findByRole('list', { name: /areas/i })
     const names = within(tiles).getAllByRole('link').map((a) => a.getAttribute('data-area'))
     expect(names).toEqual(['projects', 'tasks', 'learning', 'apps', 'inbox', 'activity'])
-  })
-})
-
-describe('ComingSoonPage', () => {
-  it('names the step that brings the area', async () => {
-    loggedIn()
-    renderWithProviders(routes, '/tasks')
-    expect(await screen.findByRole('heading', { name: /tasks is on its way/i })).toBeInTheDocument()
-    expect(screen.getByText(/arrives in step 3 of the build/i)).toBeInTheDocument()
   })
 })
 

@@ -59,6 +59,7 @@ export function home(over: Partial<HomeSummary> = {}): HomeSummary {
     tasks_done_this_week: 0,
     active_projects: 0,
     learning_items: 0,
+    learning_streak: 0,
     cards_due: 0,
     projects: [],
     today_tasks: [],

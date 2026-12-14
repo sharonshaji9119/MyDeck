@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-type Reply = { status?: number; body?: unknown } | ((init: RequestInit | undefined) => { status?: number; body?: unknown })
+type Reply = { status?: number; body?: unknown } | ((init: RequestInit | undefined, url: string) => { status?: number; body?: unknown })
 export type Routes = Record<string, Reply | Reply[]>
 
 /**
@@ -25,9 +25,9 @@ export function mockFetch(routes: Routes) {
       reply = entry
     }
     if (!reply) return new Response(JSON.stringify({ detail: 'not mocked' }), { status: 404 })
-    const r = typeof reply === 'function' ? reply(init) : reply
+    const r = typeof reply === 'function' ? reply(init, url) : reply
     if (r.status === 0) throw new TypeError('Failed to fetch')
-    return new Response(r.body === undefined ? null : JSON.stringify(r.body), {
+    return new Response(r.body === undefined || r.status === 204 ? null : JSON.stringify(r.body), {
       status: r.status ?? 200,
       headers: { 'Content-Type': 'application/json' },
     })

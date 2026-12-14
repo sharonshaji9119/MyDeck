@@ -323,3 +323,19 @@
     transition: none;
   }
 }
+
+.shell__kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--c-line);
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .shell__kbd {
+    display: none;
+  }
+}

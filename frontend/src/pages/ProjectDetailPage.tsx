@@ -6,6 +6,7 @@ import { useDeleteMilestone, useProject, useSaveMilestone, useTasks } from '../a
 import type { Milestone, Project, Task } from '../api/work'
 import { Icon } from '../components/Icon'
 import { ProjectForm } from '../components/ProjectForm'
+import { ProjectTimer } from '../components/ProjectTimer'
 import { DoneBox, DueLine } from '../components/TaskBits'
 import { TaskForm } from '../components/TaskForm'
 import { hostOf } from '../lib/format'
@@ -136,9 +137,12 @@ export function ProjectDetailPage() {
           </h1>
           {p.description && <p className="muted page-head__lead">{p.description}</p>}
         </div>
-        <button type="button" className="btn" onClick={() => setEditing(true)}>
-          <Icon name="edit" size={16} /> Edit project
-        </button>
+        <div className="page-head__actions">
+          <ProjectTimer projectId={p.id} projectName={p.name} />
+          <button type="button" className="btn" onClick={() => setEditing(true)}>
+            <Icon name="edit" size={16} /> Edit project
+          </button>
+        </div>
       </div>
 
       <section className="card block in" aria-label="Summary">

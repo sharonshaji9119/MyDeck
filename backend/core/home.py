@@ -14,6 +14,7 @@ from learning.models import LearningItem
 from work.models import Project, Task
 from work.serializers import TaskSerializer
 
+from .activity import _streaks
 from .timezones import zone_from
 
 
@@ -70,6 +71,7 @@ def home_summary(request):
             "tasks_due_today": due_today.count(),
             "tasks_done_this_week": tasks.filter(completed_at__gte=start).count(),
             "active_projects": projects.filter(status=Project.Status.ACTIVE).count(),
+            "learning_streak": _streaks(user, tz, today)[0],
             "learning_items": LearningItem.objects.filter(owner=user).count(),
             "cards_due": LearningItem.objects.filter(owner=user, flashcard=True)
             .filter(Q(next_review__isnull=True) | Q(next_review__lte=today))
