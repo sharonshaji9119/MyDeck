@@ -5,11 +5,12 @@ addresses are refused so a link can't make the server poke at its own network.
 """
 
 import ipaddress
+import json
 import re
 import socket
 from html import unescape
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, urljoin, urlparse
+from urllib.parse import parse_qs, quote, urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MAX_BYTES = 512 * 1024
@@ -75,13 +76,31 @@ class _Meta(HTMLParser):
             self.title += data
 
 
+def _youtube(vid):
+    """Title and channel from YouTube's public oEmbed address (its pages are too big to read)."""
+    image = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+    watch = f"https://www.youtube.com/watch?v={vid}"
+    try:
+        with build_opener().open(
+            Request(f"https://www.youtube.com/oembed?format=json&url={quote(watch, safe='')}", headers={"User-Agent": "MyDeck link preview"}),
+            timeout=TIMEOUT,
+        ) as response:
+            data = json.loads(response.read(64 * 1024))
+    except Exception:  # noqa: BLE001
+        return {"image": image}
+    return {
+        "title": str(data.get("title", ""))[:200],
+        "description": f"Video by {data['author_name']}"[:400] if data.get("author_name") else "",
+        "image": image,
+    }
+
+
 def fetch_preview(url):
     """{"title", "description", "image"} for a web page, or {} if it can't be read safely."""
     vid = youtube_id(url)
     if vid and re.fullmatch(r"[\w-]{6,20}", vid):
-        image = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
-    else:
-        image = ""
+        return _youtube(vid)
+    image = ""
     parts = urlparse(url)
     if parts.scheme not in ("http", "https") or not is_public_host(parts.hostname or ""):
         return {"image": image} if image else {}

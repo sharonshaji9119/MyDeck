@@ -29,8 +29,8 @@ def test_note_is_not_a_flashcard_by_default(api):
 def test_link_gets_scheme_and_preview(api):
     data = item(api, kind="article", title="", url="realpython.com/django")
     assert data["url"] == "https://realpython.com/django"
-    assert data["title"] == "https://realpython.com/django"
-    assert data["preview_title"].startswith("Preview")
+    assert data["preview_title"] == "Preview com/django"
+    assert data["title"] == "Preview com/django"
 
 
 def test_title_required_without_file_or_link(api):

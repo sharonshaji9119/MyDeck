@@ -32,3 +32,14 @@ def test_reads_open_graph_tags():
         opener.return_value.open.return_value = response
         got = fetch_preview("https://example.com/post")
     assert got == {"title": "Real & title", "description": "About it", "image": "https://example.com/pic.png"}
+
+
+def test_youtube_uses_oembed():
+    response = mock.MagicMock()
+    response.__enter__.return_value = response
+    response.read.return_value = b'{"title": "A talk", "author_name": "PyCon"}'
+    with mock.patch("core.preview.build_opener") as opener:
+        opener.return_value.open.return_value = response
+        got = fetch_preview("https://youtu.be/abcdefgh")
+    assert got == {"title": "A talk", "description": "Video by PyCon", "image": "https://i.ytimg.com/vi/abcdefgh/hqdefault.jpg"}
+    assert "oembed" in opener.return_value.open.call_args[0][0].full_url

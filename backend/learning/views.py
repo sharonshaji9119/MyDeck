@@ -50,7 +50,12 @@ def add_preview(item):
     item.preview_title = preview.get("title", "")[:200]
     item.preview_description = preview.get("description", "")[:400]
     item.preview_image = preview.get("image", "")[:1000]
-    item.save(update_fields=["preview_title", "preview_description", "preview_image"])
+    fields = ["preview_title", "preview_description", "preview_image"]
+    if item.preview_title and item.title == item.url[:200]:
+        # Saved with only a link: use the page's own title.
+        item.title = item.preview_title
+        fields.append("title")
+    item.save(update_fields=fields)
 
 
 class LearningItemViewSet(OwnedViewSet):
