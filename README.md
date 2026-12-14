@@ -83,6 +83,16 @@ Free servers sleep when unused. When the API is asleep, the app shows "Waking up
 | `MYDECK_API_ORIGIN` | Netlify only: the API's https address | `https://mydeck-api.example.com` |
 | `FILE_STORAGE_BUCKET` (and `_ENDPOINT`, `_REGION`, `_ACCESS_KEY`, `_SECRET_KEY`) | Where uploads go online (any S3-compatible storage). Empty = the server's disk | `mydeck-files` |
 
+## Use your own copy
+
+Anyone can run a private MyDeck of their own from this code. Your copy has its own database and file storage, so the person who wrote the code cannot see anything you save.
+
+1. Fork or download this repository.
+2. To try it on your computer, follow "Run it on your computer" above.
+3. To use it on your phone too, follow "Going online" below with your own free accounts.
+
+Each account only ever sees its own things. If several people share one copy, know that whoever hosts it controls the server and database, so they could technically read what is stored there. Set `SIGNUP_OPEN=false` if you don't want new people to register on your copy.
+
 ## Going online (not done yet: needs your accounts and your OK)
 
 1. Pick the free hosts: Netlify for the app; a Python host for the API (runs `backend/Dockerfile`); a PostgreSQL host.

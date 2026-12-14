@@ -22,11 +22,13 @@ import { ChooseNewPasswordPage, ForgotPasswordPage } from './pages/PasswordReset
 import { SignupPage } from './pages/SignupPage'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { clearOfflineData } from './pwa'
+import { cancelNativeReminders } from './native'
 
 const queryClient = makeQueryClient()
 const forgetCachedData = () => {
   queryClient.clear()
   clearOfflineData()
+  void cancelNativeReminders()
 }
 
 export default function App() {

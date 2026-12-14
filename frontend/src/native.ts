@@ -34,3 +34,11 @@ export async function scheduleNativeReminders(tasks: Task[]) {
     })),
   })
 }
+
+/** On log out: a reminder must not ring for someone who is no longer logged in. */
+export async function cancelNativeReminders() {
+  if (!isNativeApp()) return
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  const pending = await LocalNotifications.getPending()
+  if (pending.notifications.length) await LocalNotifications.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) })
+}

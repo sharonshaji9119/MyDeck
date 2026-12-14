@@ -48,12 +48,15 @@ export function AuthProvider({ children, onSignedOut }: Props) {
         setStatus('authenticated')
         return
       }
+      // The server says nobody is logged in (e.g. the login ran out): forget the
+      // last person's saved copy before someone else signs in on this device.
+      onSignedOut?.()
     } catch {
       // Treat an unreadable session as logged out; the login page explains errors.
     }
     setUserState(null)
     setStatus('anonymous')
-  }, [setUser])
+  }, [setUser, onSignedOut])
 
   const signOut = useCallback(async () => {
     try {
