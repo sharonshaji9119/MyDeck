@@ -1,0 +1,64 @@
+from datetime import datetime, timezone as dt_tz
+from unittest import mock
+
+from apps_sites.models import App, AppOpen
+from inbox.models import InboxItem
+
+URL = "/api/home/"
+# Thursday 17 Dec 2026, 15:00 UTC -> week starts Monday 14 Dec.
+NOW = datetime(2026, 12, 17, 15, 0, tzinfo=dt_tz.utc)
+LAST_WEEK = datetime(2026, 12, 10, 9, 0, tzinfo=dt_tz.utc)
+MONDAY = datetime(2026, 12, 14, 8, 0, tzinfo=dt_tz.utc)
+
+
+def at(when, fn):
+    with mock.patch("django.utils.timezone.now", return_value=when):
+        return fn()
+
+
+def test_summary_empty_account(api):
+    data = at(NOW, lambda: api.get(URL).data)
+    assert data["inbox_new"] == 0
+    assert data["captured_this_week"] == 0
+    assert data["apps_saved"] == 0
+    assert data["app_opens_this_week"] == 0
+    assert data["pinned_apps"] == []
+    assert data["recent_inbox"] == []
+    assert len(data["week"]) == 7
+
+
+def test_week_starts_monday(api):
+    week = at(NOW, lambda: api.get(URL).data["week"])
+    assert week[0]["date"] == "2026-12-14"
+    assert week[-1]["date"] == "2026-12-20"
+
+
+def test_summary_counts(api, alice):
+    at(LAST_WEEK, lambda: InboxItem.objects.create(owner=alice, text="old"))
+    at(MONDAY, lambda: InboxItem.objects.create(owner=alice, text="mon"))
+    at(NOW, lambda: InboxItem.objects.create(owner=alice, text="thu", status="sorted"))
+    app = App.objects.create(owner=alice, name="Claude", pinned=True)
+    App.objects.create(owner=alice, name="Gmail")
+    at(LAST_WEEK, lambda: AppOpen.objects.create(owner=alice, app=app))
+    at(MONDAY, lambda: AppOpen.objects.create(owner=alice, app=app))
+    at(NOW, lambda: AppOpen.objects.create(owner=alice, app=app))
+
+    data = at(NOW, lambda: api.get(URL).data)
+    assert data["inbox_new"] == 2
+    assert data["captured_this_week"] == 2
+    assert data["apps_saved"] == 2
+    assert data["app_opens_this_week"] == 2
+    days = {d["date"]: d for d in data["week"]}
+    assert days["2026-12-14"] == {"date": "2026-12-14", "captured": 1, "opens": 1}
+    assert days["2026-12-17"] == {"date": "2026-12-17", "captured": 1, "opens": 1}
+    assert [a["name"] for a in data["pinned_apps"]] == ["Claude"]
+    assert [i["text"] for i in data["recent_inbox"]] == ["mon", "old"]
+
+
+def test_summary_only_own_data(api, bob):
+    InboxItem.objects.create(owner=bob, text="bob's")
+    App.objects.create(owner=bob, name="Bob app", pinned=True)
+    data = at(NOW, lambda: api.get(URL).data)
+    assert data["inbox_new"] == 0
+    assert data["apps_saved"] == 0
+    assert data["pinned_apps"] == []
