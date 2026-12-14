@@ -5,6 +5,20 @@ Your personal workspace: projects, tasks, learning, apps and quick notes in one 
 - **Front end:** React (Vite + TypeScript) in `frontend/`
 - **Back end:** Django REST API + PostgreSQL in `backend/`
 
+## What's inside
+
+- **Overview** and **Home**: everything at a glance, today's tasks, active projects, this week's chart, pinned apps.
+- **Inbox**: quick capture from anywhere (+ Capture or Alt+N): notes, links, ideas, tasks, files, screenshots, voice notes.
+- **Apps & sites**: your websites and laptop software in folders, most-used first.
+- **Projects**: status, progress, tech, links, milestones and a timer.
+- **Tasks**: board, list and calendar, with deadlines, reminders and repeating tasks.
+- **Learning**: words, concepts, notes, videos, articles, screenshots, documents and code, with tags, topics and flashcards.
+- **Activity**: tasks done, focus time, learning streak and most-opened apps over 7, 30 or 90 days, with a CSV export.
+- **Search** (Ctrl K): titles, notes, tags and the text inside PDFs and Word files.
+- **Settings**: look, account, install on your phone, reminders, and one-click **backup and restore**.
+
+Files can be up to 20 MB each. MyDeck never stores passwords for other apps. See `docs/android-app.md` for the phone app.
+
 ## Run it on your computer
 
 You need Python 3.13 and Node 24. Open two terminals.
@@ -67,6 +81,7 @@ Free servers sleep when unused. When the API is asleep, the app shows "Waking up
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google login (button hidden if empty) | |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub login (button hidden if empty) | |
 | `MYDECK_API_ORIGIN` | Netlify only: the API's https address | `https://mydeck-api.example.com` |
+| `FILE_STORAGE_BUCKET` (and `_ENDPOINT`, `_REGION`, `_ACCESS_KEY`, `_SECRET_KEY`) | Where uploads go online (any S3-compatible storage). Empty = the server's disk | `mydeck-files` |
 
 ## Going online (not done yet: needs your accounts and your OK)
 
@@ -78,6 +93,8 @@ Free servers sleep when unused. When the API is asleep, the app shows "Waking up
    - `https://<your-netlify-site>/accounts/google/login/callback/`
    - `https://<your-netlify-site>/accounts/github/login/callback/`
 6. Sign up, then set `SIGNUP_OPEN=false` until you want others to join.
+7. Free hosts can wipe their disk on restart, so set the `FILE_STORAGE_*` settings to keep uploads safe.
+8. For the Android app, follow `docs/android-app.md`.
 
 ## Home server later
 
