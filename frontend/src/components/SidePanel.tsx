@@ -20,8 +20,10 @@ export function SidePanel({ label, title, onClose, children }: Props) {
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
-    const first = panelRef.current?.querySelector<HTMLElement>('[data-autofocus], textarea, input, select')
-    ;(first ?? panelRef.current)?.focus()
+    const panel = panelRef.current
+    const first =
+      panel?.querySelector<HTMLElement>('[data-autofocus]') ?? panel?.querySelector<HTMLElement>('textarea, input, select')
+    ;(first ?? panel)?.focus()
     return () => before?.focus?.()
   }, [])
 

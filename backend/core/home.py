@@ -1,4 +1,5 @@
 from datetime import timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.db.models.functions import TruncDate
 from django.db.models import Count
@@ -12,15 +13,29 @@ from inbox.models import InboxItem
 from inbox.serializers import InboxItemSerializer
 
 
-def week_start(now):
-    """Monday 00:00 of the current week, in the server's time zone."""
-    local = timezone.localtime(now)
+def zone_from(request):
+    """The browser's time zone (?tz=Asia/Kolkata), so "today" matches the person's clock."""
+    name = request.query_params.get("tz", "")
+    try:
+        return ZoneInfo(name) if name else timezone.get_current_timezone()
+    except (ZoneInfoNotFoundError, ValueError):
+        return timezone.get_current_timezone()
+
+
+def week_start(now, tz):
+    """Monday 00:00 of the current week, in the given time zone."""
+    local = timezone.localtime(now, tz)
     monday = local - timedelta(days=local.weekday())
     return monday.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def per_day(qs, since):
-    rows = qs.filter(created_at__gte=since).annotate(day=TruncDate("created_at")).values("day").annotate(n=Count("id"))
+def per_day(qs, since, tz):
+    rows = (
+        qs.filter(created_at__gte=since)
+        .annotate(day=TruncDate("created_at", tzinfo=tz))
+        .values("day")
+        .annotate(n=Count("id"))
+    )
     return {row["day"]: row["n"] for row in rows}
 
 
@@ -28,14 +43,15 @@ def per_day(qs, since):
 def home_summary(request):
     """Everything the Home dashboard and Overview need, in one call."""
     user = request.user
-    start = week_start(timezone.now())
+    tz = zone_from(request)
+    start = week_start(timezone.now(), tz)
 
     inbox = InboxItem.objects.filter(owner=user)
     apps = App.objects.filter(owner=user)
     opens = AppOpen.objects.filter(owner=user)
 
-    captured = per_day(inbox, start)
-    opened = per_day(opens, start)
+    captured = per_day(inbox, start, tz)
+    opened = per_day(opens, start, tz)
     days = [(start + timedelta(days=i)).date() for i in range(7)]
 
     context = {"request": request}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ClipboardEvent, FormEvent } from 'react'
 import { errorMessage } from '../api/client'
 import { KIND_LABELS, useCreateInboxItem } from '../api/inbox'
@@ -19,6 +19,13 @@ export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
   const [url, setUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
   const create = useCreateInboxItem()
+  const urlRef = useRef<HTMLInputElement>(null)
+
+  // Picking "Link" moves the cursor straight into the address box.
+  function pickKind(k: InboxKind) {
+    setKind(k)
+    if (k === 'link') requestAnimationFrame(() => urlRef.current?.focus())
+  }
 
   // Pasting just a web address into an empty note turns it into a Link.
   function onPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
@@ -71,7 +78,7 @@ export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
               type="button"
               aria-pressed={kind === k}
               className={`pill${kind === k ? ' is-on' : ''}`}
-              onClick={() => setKind(k)}
+              onClick={() => pickKind(k)}
             >
               {KIND_LABELS[k]}
             </button>
@@ -88,6 +95,7 @@ export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
               placeholder="youtube.com/watch?v=…"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
+              ref={urlRef}
               data-autofocus
             />
           </label>

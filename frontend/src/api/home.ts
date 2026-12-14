@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { App } from './apps'
-import { apiFetch } from './client'
+import { apiFetch, toQuery } from './client'
 import type { InboxItem } from './inbox'
 
 export type HomeDay = { date: string; captured: number; opens: number }
@@ -15,7 +15,10 @@ export type HomeSummary = {
   recent_inbox: InboxItem[]
 }
 
-export const getHome = () => apiFetch<HomeSummary>('/api/home/')
+/** The browser's time zone, so the week and "today" match your clock. */
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
+export const getHome = () => apiFetch<HomeSummary>(`/api/home/${toQuery({ tz: timeZone() })}`)
 
 export function useHome() {
   return useQuery({ queryKey: ['home'], queryFn: getHome })

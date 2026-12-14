@@ -62,3 +62,16 @@ def test_summary_only_own_data(api, bob):
     assert data["inbox_new"] == 0
     assert data["apps_saved"] == 0
     assert data["pinned_apps"] == []
+
+
+def test_week_follows_browser_time_zone(api, alice):
+    # Monday 14 Dec, 02:00 in India is still Sunday 13 Dec, 20:30 in UTC.
+    early_monday_india = datetime(2026, 12, 13, 20, 30, tzinfo=dt_tz.utc)
+    at(early_monday_india, lambda: InboxItem.objects.create(owner=alice, text="early"))
+    data = at(early_monday_india, lambda: api.get(URL, {"tz": "Asia/Kolkata"}).data)
+    assert data["week"][0] == {"date": "2026-12-14", "captured": 1, "opens": 0}
+    assert data["captured_this_week"] == 1
+
+
+def test_bad_time_zone_falls_back(api):
+    assert at(NOW, lambda: api.get(URL, {"tz": "Not/AZone"}).status_code) == 200
