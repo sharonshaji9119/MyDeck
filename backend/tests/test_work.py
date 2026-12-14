@@ -108,3 +108,20 @@ def test_other_user_cannot_touch_tasks(api, bob_api):
     t = task(api)
     assert bob_api.patch(f"{T}{t['id']}/", {"status": "done"}, format="json").status_code == 404
     assert bob_api.get(T).data == []
+
+
+def test_upcoming_reminders(api, alice):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from work.models import Task
+
+    now = timezone.now()
+    Task.objects.create(owner=alice, title="soon", remind_at=now + timedelta(hours=1))
+    Task.objects.create(owner=alice, title="just passed", remind_at=now - timedelta(hours=1))
+    Task.objects.create(owner=alice, title="done", remind_at=now + timedelta(hours=1), status="done")
+    Task.objects.create(owner=alice, title="far", remind_at=now + timedelta(days=30))
+    Task.objects.create(owner=alice, title="none")
+    titles = [t["title"] for t in api.get("/api/tasks/", {"reminders": "upcoming"}).data]
+    assert titles == ["just passed", "soon"]

@@ -4,6 +4,7 @@ import { errorMessage } from '../api/client'
 import { KIND_LABELS, useCreateInboxItem } from '../api/inbox'
 import { MAX_UPLOAD_MB, fileSize } from '../api/learning'
 import type { InboxKind } from '../api/inbox'
+import type { Prefill } from '../capture/CaptureProvider'
 import { looksLikeUrl, normalizeUrl } from '../lib/format'
 import { Icon } from './Icon'
 import { SidePanel } from './SidePanel'
@@ -61,18 +62,26 @@ function useRecorder(onDone: (blob: Blob) => void, onError: (msg: string) => voi
   return { recording: seconds !== null, seconds: seconds ?? 0, start, stop }
 }
 
-type Props = { initialKind: InboxKind; onClose: () => void; onSaved: () => void }
+type Props = { initialKind: InboxKind; prefill?: Prefill; onClose: () => void; onSaved: () => void }
 
 /** "Drop it here." Save anything to the Inbox without sorting it first. */
-export function CapturePanel({ initialKind, onClose, onSaved }: Props) {
-  const [kind, setKind] = useState<InboxKind>(initialKind)
-  const [text, setText] = useState('')
-  const [url, setUrl] = useState('')
+export function CapturePanel({ initialKind, prefill, onClose, onSaved }: Props) {
+  // Apps often share "Some title https://…": pull the address out of the text.
+  const inText = prefill?.text?.match(/https?:\/\/\S+/)?.[0]
+  const sharedUrl = prefill?.url || inText || (prefill?.text && looksLikeUrl(prefill.text.trim()) ? prefill.text.trim() : '')
+  const [kind, setKind] = useState<InboxKind>(sharedUrl ? 'link' : initialKind)
+  const [text, setText] = useState(() => {
+    const rest = (prefill?.text ?? '').replace(sharedUrl, '').trim()
+    return sharedUrl ? rest : (prefill?.text ?? '')
+  })
+  const [url, setUrl] = useState(sharedUrl ? normalizeUrl(sharedUrl) : '')
   const [error, setError] = useState<string | null>(null)
   const create = useCreateInboxItem()
   const urlRef = useRef<HTMLInputElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const [picked, setPicked] = useState<Picked | null>(null)
+  const [picked, setPicked] = useState<Picked | null>(() =>
+    prefill?.file && !tooBig(prefill.file) ? { blob: prefill.file, name: prefill.file.name || 'shared-file', voice: false } : null,
+  )
   const [dragging, setDragging] = useState(false)
 
   function pick(blob: Blob, name: string, voice = false) {

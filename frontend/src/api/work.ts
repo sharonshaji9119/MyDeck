@@ -66,6 +66,7 @@ export type TaskFilter = {
   priority?: Priority
   project?: number | 'none'
   due?: 'today' | 'week' | 'overdue'
+  reminders?: 'upcoming'
   from?: string
   to?: string
 }

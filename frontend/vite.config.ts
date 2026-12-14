@@ -14,6 +14,11 @@ export default defineConfig({
     port: 5173,
     proxy: Object.fromEntries(proxied.map((path) => [path, { target: API, changeOrigin: false }])),
   },
+  // `npm run preview` serves the built app (with its offline service worker) the same way.
+  preview: {
+    port: 4173,
+    proxy: Object.fromEntries(proxied.map((path) => [path, { target: API, changeOrigin: false }])),
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

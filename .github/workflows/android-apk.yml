@@ -1,0 +1,41 @@
+# Builds the MyDeck Android app (APK) on GitHub's free build machines,
+# so nothing big has to be installed on your laptop.
+# Run it from the repository's Actions tab: "Build Android APK" -> Run workflow,
+# and type your online MyDeck address. The APK appears under the run's Artifacts.
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      mydeck_url:
+        description: "Your online MyDeck address, e.g. https://my-mydeck.netlify.app"
+        required: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+        env:
+          MYDECK_URL: ${{ inputs.mydeck_url }}
+      - run: ./gradlew assembleDebug
+        working-directory: frontend/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyDeck-android
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk

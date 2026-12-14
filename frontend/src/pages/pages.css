@@ -260,3 +260,16 @@
   font-size: 15px;
   max-width: 560px;
 }
+
+.panel__btn {
+  align-self: flex-start;
+}
+
+.panel__steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--c-muted);
+}

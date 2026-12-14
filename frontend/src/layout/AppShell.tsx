@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { CaptureProvider, useCapture } from '../capture/CaptureProvider'
 import { useLook } from '../auth/useLook'
 import { Icon } from '../components/Icon'
+import { isNativeApp } from '../native'
+import { useOnline } from '../pwa'
+import { useReminders } from '../reminders'
 import { AREAS, BUILT_STEP, MENU, areaForPath } from './nav'
 import './AppShell.css'
 
@@ -26,6 +29,18 @@ function Shell() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
   const area = areaForPath(location.pathname)
+  const online = useOnline()
+  const reminders = useReminders()
+  const [params, setParams] = useSearchParams()
+
+  // The app's "Capture" shortcut (long-press the icon) opens ?capture=1.
+  useEffect(() => {
+    if (params.get('capture') !== '1') return
+    capture.open()
+    const next = new URLSearchParams(params)
+    next.delete('capture')
+    setParams(next, { replace: true })
+  }, [params, setParams, capture])
   const name = user?.display_name || user?.email || 'You'
 
   // Ctrl+K (or Cmd+K) jumps to the search box from anywhere.
@@ -87,13 +102,18 @@ function Shell() {
           </button>
         </nav>
 
-        <div className="shell__promo">
-          <span className="shell__ring shell__ring--big" aria-hidden="true" />
-          <span className="shell__ring" aria-hidden="true" />
-          <span className="label">Android app</span>
-          <strong>MyDeck on your phone</strong>
-          <span>Save from any app’s Share menu. Arrives in step 6.</span>
-        </div>
+        {!isNativeApp() && (
+          <div className="shell__promo">
+            <span className="shell__ring shell__ring--big" aria-hidden="true" />
+            <span className="shell__ring" aria-hidden="true" />
+            <span className="label">Android app</span>
+            <strong>MyDeck on your phone</strong>
+            <span>Install it and save from any app’s Share menu.</span>
+            <Link to="/settings#phone" className="shell__promo-btn">
+              Get the app
+            </Link>
+          </div>
+        )}
       </aside>
 
       {menuOpen && <button type="button" className="shell__scrim" aria-label="Close menu" onClick={() => setMenuOpen(false)} />}
@@ -143,9 +163,34 @@ function Shell() {
           </NavLink>
         </header>
 
+        {!online && (
+          <div className="shell__offline" role="status">
+            <Icon name="cloud" size={16} /> You’re offline. You can look at everything you opened before; changes need the internet.
+          </div>
+        )}
+
         <main className="shell__content">
           <Outlet />
         </main>
+
+        {reminders.due.length > 0 && (
+          <div className="reminder-zone" role="alert">
+            {reminders.due.map((t) => (
+              <div key={t.id} className="reminder">
+                <Icon name="bell" size={18} />
+                <span className="reminder__text">
+                  <strong>Reminder</strong> {t.title}
+                </span>
+                <Link to="/tasks" className="link-btn" onClick={() => reminders.dismiss(t.id)}>
+                  Open
+                </Link>
+                <button type="button" className="icon-btn icon-btn--small" aria-label={`Dismiss reminder for ${t.title}`} onClick={() => reminders.dismiss(t.id)}>
+                  <Icon name="close" size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

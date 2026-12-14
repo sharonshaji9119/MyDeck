@@ -17,11 +17,16 @@ import { ProjectsPage } from './pages/ProjectsPage'
 import { TasksPage } from './pages/TasksPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SearchPage } from './pages/SearchPage'
+import { SharePage } from './pages/SharePage'
 import { SignupPage } from './pages/SignupPage'
 import { ThemeProvider } from './theme/ThemeProvider'
+import { clearOfflineData } from './pwa'
 
 const queryClient = makeQueryClient()
-const forgetCachedData = () => queryClient.clear()
+const forgetCachedData = () => {
+  queryClient.clear()
+  clearOfflineData()
+}
 
 export default function App() {
   return (
@@ -45,6 +50,7 @@ export default function App() {
                     <Route path="/learning" element={<LearningPage />} />
                     <Route path="/activity" element={<ActivityPage />} />
                     <Route path="/search" element={<SearchPage />} />
+                    <Route path="/share" element={<SharePage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                   </Route>
                 </Route>

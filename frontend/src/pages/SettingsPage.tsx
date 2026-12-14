@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import type { FormEvent } from 'react'
 import { firstErrorMessage } from '../api/allauth'
 import { updateMe } from '../api/me'
 import { useAuth } from '../auth/AuthProvider'
 import { useLook } from '../auth/useLook'
+import { PhoneSection, RemindersSection } from '../components/DeviceSettings'
 import { PALETTE_INFO } from '../theme/palettes'
 import type { PaletteName, ThemeName } from '../theme/palettes'
 import './pages.css'
@@ -18,6 +20,12 @@ export function SettingsPage() {
   const { theme, palette, setTheme, setPalette } = useLook()
   const [name, setName] = useState(user?.display_name ?? '')
   const [nameState, setNameState] = useState<{ kind: 'idle' | 'busy' | 'done' } | { kind: 'error'; message: string }>({ kind: 'idle' })
+  const { hash } = useLocation()
+
+  // "Get the app" links to #phone.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' })
+  }, [hash])
 
   async function saveName(event: FormEvent) {
     event.preventDefault()
@@ -118,7 +126,10 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="panel card in" style={{ ['--delay' as string]: '0.2s' }} aria-labelledby="backup-h">
+      <PhoneSection />
+      <RemindersSection />
+
+      <section className="panel card in" style={{ ['--delay' as string]: '0.28s' }} aria-labelledby="backup-h">
         <h2 id="backup-h" className="panel__title">Backup</h2>
         <p className="muted panel__text">One-click download of all your data as one file. Arrives in step 7.</p>
       </section>

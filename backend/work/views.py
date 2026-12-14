@@ -68,6 +68,12 @@ class TaskViewSet(OwnedViewSet):
             qs = qs.filter(due_date__gte=monday, due_date__lte=monday + timedelta(days=6))
         elif due == "overdue":
             qs = qs.filter(due_date__lt=today).exclude(status=Task.Status.DONE)
+        if p.get("reminders") == "upcoming":
+            # Open tasks with a reminder from 12 hours ago to 8 days ahead (for notifications).
+            now = timezone.now()
+            qs = qs.exclude(status=Task.Status.DONE).filter(
+                remind_at__gte=now - timedelta(hours=12), remind_at__lte=now + timedelta(days=8)
+            ).order_by("remind_at")
         try:
             if p.get("from"):
                 qs = qs.filter(due_date__gte=serializers.DateField().to_internal_value(p["from"]))
