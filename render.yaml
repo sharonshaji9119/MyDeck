@@ -6,7 +6,7 @@ services:
     runtime: docker
     rootDir: backend
     plan: free
-    # region: singapore   # pick the one nearest your database (default: oregon)
+    region: singapore   # pick the one nearest your database (oregon, ohio, virginia, frankfurt, singapore)
     healthCheckPath: /api/health/
     envVars:
       - key: DEBUG
