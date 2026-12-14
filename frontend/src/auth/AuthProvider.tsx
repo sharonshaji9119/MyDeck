@@ -10,6 +10,8 @@ export type AuthStatus = 'loading' | 'anonymous' | 'authenticated'
 type AuthApi = {
   status: AuthStatus
   user: Me | null
+  /** True right after "Log out", so we show a plain login page (no "come back to" link). */
+  signedOut: boolean
   /** Ask the server who is logged in (after login, sign-up, or on start). */
   refresh: () => Promise<void>
   signOut: () => Promise<void>
@@ -18,14 +20,11 @@ type AuthApi = {
 
 const AuthContext = createContext<AuthApi | null>(null)
 
-// Read by the theme saver in App, which sits outside this provider.
-let currentStatus: AuthStatus = 'loading'
-export const getAuthStatus = () => currentStatus
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { applyLook } = useTheme()
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [user, setUserState] = useState<Me | null>(null)
+  const [signedOut, setSignedOut] = useState(false)
 
   const setUser = useCallback(
     (me: Me) => {
@@ -39,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       if (await getSession()) {
         setUser(await getMe())
+        setSignedOut(false)
         setStatus('authenticated')
         return
       }
@@ -54,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await logout()
     } finally {
       setUserState(null)
+      setSignedOut(true)
       setStatus('anonymous')
     }
   }, [])
@@ -63,11 +64,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    currentStatus = status
-  }, [status])
-
-  const api = useMemo(() => ({ status, user, refresh, signOut, setUser }), [status, user, refresh, signOut, setUser])
+  const api = useMemo(
+    () => ({ status, user, signedOut, refresh, signOut, setUser }),
+    [status, user, signedOut, refresh, signOut, setUser],
+  )
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>
 }
 
